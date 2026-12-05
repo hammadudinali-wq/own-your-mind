@@ -7,6 +7,8 @@ export const metadata = {
   description: "Contributor guidelines and submission details for OWN YOUR MIND.",
 };
 
+export const instant = false;
+
 export default async function WriteForUsPage() {
     await connection();
 const content = await getEditorialPageContent("write-a-story");
@@ -18,4 +20,5 @@ const content = await getEditorialPageContent("write-a-story");
     />
   );
 }
+
 

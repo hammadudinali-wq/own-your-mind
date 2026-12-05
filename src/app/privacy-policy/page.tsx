@@ -7,6 +7,8 @@ export const metadata = {
   description: "Read the OWN YOUR MIND Privacy Policy.",
 };
 
+export const instant = false;
+
 export default async function PrivacyPolicyPage() {
     await connection();
 const content = await getEditorialPageContent("privacy-policy");
@@ -18,4 +20,5 @@ const content = await getEditorialPageContent("privacy-policy");
     />
   );
 }
+
 

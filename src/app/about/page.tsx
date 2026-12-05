@@ -7,6 +7,8 @@ export const metadata = {
   description: "Learn about the mission, vision and approach of OWN YOUR MIND.",
 };
 
+export const instant = false;
+
 export default async function AboutPage() {
     await connection();
 const content = await getEditorialPageContent("about");
@@ -18,4 +20,5 @@ const content = await getEditorialPageContent("about");
     />
   );
 }
+
 
