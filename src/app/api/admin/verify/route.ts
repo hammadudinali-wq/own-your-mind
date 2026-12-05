@@ -1,4 +1,4 @@
-
+﻿
 import { NextResponse } from "next/server";
 import { verifyAdminSession } from "@/lib/admin-session";
 
@@ -20,6 +20,9 @@ export async function GET() {
     admin: {
       uid: admin.uid,
       email: admin.email ?? null,
+      role: admin.role,
     },
   });
 }
+
+

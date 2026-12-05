@@ -1,511 +1,214 @@
-
 import { NextRequest, NextResponse } from "next/server";
-import { FieldValue, type DocumentData } from "firebase-admin/firestore";
-
 import { adminDb } from "@/lib/firebase-admin";
-import { requireAdminSession } from "@/lib/admin-session";
+import { requireAdminSession, requireRoleSession } from "@/lib/admin-session";
 
 const COLLECTION = "posts";
-const CATEGORY_COLLECTION = "categories";
-
-type PostStatus = "draft" | "published";
-
+type PostStatus = "draft" | "pending" | "published";
 type PostInput = {
-  title: string;
-  slug: string;
-  excerpt: string;
-  content: Record<string, unknown>;
-  categoryId: string;
-  category: string;
-  categorySlug: string;
-  featuredImage: {
-    url: string;
-    altText: string;
-    caption: string;
-  } | null;
-  tags: string[];
-  seoTitle: string;
-  seoDescription: string;
-  status: PostStatus;
+  author: { id: string; name: string; email: string; slug: string; bio: string; image: string };
+  title: string; slug: string; excerpt: string; content: Record<string, unknown>;
+  categoryId: string; category: string; categorySlug: string;
+  featuredImage: { url: string; altText: string; caption: string } | null;
+  tags: string[]; seoTitle: string; seoDescription: string; status: PostStatus;
 };
-
-type ParseResult =
-  | { ok: true; value: PostInput }
-  | { ok: false; error: string };
-
-type CategoryResult =
-  | { ok: true; name: string; slug: string }
-  | { ok: false; error: string };
-
 function text(value: unknown, max: number): string {
-  return typeof value === "string"
-    ? value.trim().slice(0, max)
-    : "";
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
-
 function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .trim()
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+  return value.toLowerCase().trim().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
-
-function unauthorized() {
-  return NextResponse.json(
-    { error: "Unauthorized access." },
-    { status: 401 }
-  );
+function unauthorized() { return NextResponse.json({ error: "Unauthorized access." }, { status: 401 }); }
+function forbidden(message = "You do not have permission to perform this action.") {
+  return NextResponse.json({ error: message }, { status: 403 });
 }
-
-function fail(message: string, status = 400) {
-  return NextResponse.json({ error: message }, { status });
-}
-
-function isJson(request: NextRequest): boolean {
-  return (
-    request.headers.get("content-type")?.includes("application/json") ??
-    false
-  );
-}
-
-async function readJson(
-  request: NextRequest
-): Promise<Record<string, unknown> | null> {
+function fail(message: string, status = 400) { return NextResponse.json({ error: message }, { status }); }
+function isJson(request: NextRequest) { return request.headers.get("content-type")?.includes("application/json") ?? false; }
+async function readJson(request: NextRequest): Promise<Record<string, unknown> | null> {
   if (!isJson(request)) return null;
-
   try {
     const data: unknown = await request.json();
-
-    if (
-      data &&
-      typeof data === "object" &&
-      !Array.isArray(data)
-    ) {
-      return data as Record<string, unknown>;
-    }
-
-    return null;
-  } catch {
-    return null;
-  }
+    return data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : null;
+  } catch { return null; }
 }
-
-function parseInput(
-  body: Record<string, unknown>
-): ParseResult {
+function parseInput(body: Record<string, unknown>) {
   const title = text(body.title, 180);
-
-  if (title.length < 3) {
-    return {
-      ok: false,
-      error: "Title must be at least 3 characters.",
-    };
-  }
-
+  if (title.length < 3) return { ok: false as const, error: "Title must be at least 3 characters." };
   const slug = slugify(text(body.slug, 180) || title);
-
-  if (!slug) {
-    return {
-      ok: false,
-      error: "Please enter a valid article slug.",
-    };
-  }
-
+  if (!slug) return { ok: false as const, error: "Please enter a valid article slug." };
   const rawContent = body.content;
-
-  if (
-    !rawContent ||
-    typeof rawContent !== "object" ||
-    Array.isArray(rawContent)
-  ) {
-    return {
-      ok: false,
-      error: "Valid article content is required.",
-    };
+  if (!rawContent || typeof rawContent !== "object" || Array.isArray(rawContent)) {
+    return { ok: false as const, error: "Valid article content is required." };
   }
-
   const rawImage = body.featuredImage;
-
   let featuredImage: PostInput["featuredImage"] = null;
-
-  if (
-    rawImage &&
-    typeof rawImage === "object" &&
-    !Array.isArray(rawImage)
-  ) {
+  if (rawImage && typeof rawImage === "object" && !Array.isArray(rawImage)) {
     const image = rawImage as Record<string, unknown>;
     const url = text(image.url, 2000);
-
-    if (url && !/^https?:\/\//i.test(url)) {
-      return {
-        ok: false,
-        error: "Featured image URL must be HTTP or HTTPS.",
-      };
-    }
-
-    if (url) {
-      featuredImage = {
-        url,
-        altText: text(image.altText, 300),
-        caption: text(image.caption, 500),
-      };
-    }
+    if (url && !/^https?:\/\//i.test(url)) return { ok: false as const, error: "Featured image URL must be HTTP or HTTPS." };
+    if (url) featuredImage = { url, altText: text(image.altText, 300), caption: text(image.caption, 500) };
   }
-
-  const rawTags = Array.isArray(body.tags)
-    ? body.tags
-    : [];
-
-  const tags = Array.from(
-    new Set(
-      rawTags
-        .filter(
-          (tag): tag is string => typeof tag === "string"
-        )
-        .map((tag) => tag.trim().slice(0, 40))
-        .filter(Boolean)
-    )
-  ).slice(0, 20);
-
-  const status: PostStatus =
-    body.status === "published" ? "published" : "draft";
-
+  const rawTags = Array.isArray(body.tags) ? body.tags : [];
+  const tags = Array.from(new Set(rawTags.filter((tag): tag is string => typeof tag === "string")
+    .map((tag) => tag.trim().slice(0, 40)).filter(Boolean))).slice(0, 20);
+  const status: PostStatus = body.status === "published" ? "published" : body.status === "pending" ? "pending" : "draft";
+  const rawAuthor = body.author && typeof body.author === "object" ? body.author as Record<string, unknown> : {};
   return {
-    ok: true,
+    ok: true as const,
     value: {
-      title,
-      slug,
-      excerpt: text(body.excerpt, 500),
-      content: rawContent as Record<string, unknown>,
-      categoryId: text(body.categoryId, 200),
-      category: text(body.category, 80),
-      categorySlug: text(body.categorySlug, 100),
-      featuredImage,
-      tags,
-      seoTitle: text(body.seoTitle, 180),
-      seoDescription: text(body.seoDescription, 300),
-      status,
-    },
+      title, slug, excerpt: text(body.excerpt, 500), content: rawContent as Record<string, unknown>,
+      categoryId: text(body.categoryId, 200), category: text(body.category, 80), categorySlug: text(body.categorySlug, 100),
+      author: {
+        id: text(rawAuthor.id, 200), name: text(rawAuthor.name, 100), email: text(rawAuthor.email, 200),
+        slug: text(rawAuthor.slug, 180), bio: text(rawAuthor.bio, 500), image: text(rawAuthor.image, 2000),
+      },
+      featuredImage, tags, seoTitle: text(body.seoTitle, 180),
+      seoDescription: text(body.seoDescription, 300), status,
+    } satisfies PostInput,
   };
 }
-
-async function slugTaken(
-  slug: string,
-  exceptId?: string
-): Promise<boolean> {
-  const snapshot = await adminDb
-    .collection(COLLECTION)
-    .where("slug", "==", slug)
-    .limit(2)
-    .get();
-
-  return snapshot.docs.some(
-    (doc) => doc.id !== exceptId
-  );
-}
-
-async function validateCategory(
-  categoryId: string
-): Promise<CategoryResult | null> {
-  if (!categoryId) return null;
-
-  const snapshot = await adminDb
-    .collection(CATEGORY_COLLECTION)
-    .doc(categoryId)
-    .get();
-
-  if (!snapshot.exists) {
-    return {
-      ok: false,
-      error: "Selected category does not exist.",
-    };
+function dateIso(value: unknown): string | null {
+  const dateValue = value && typeof value === "object" && "toDate" in value
+    ? (value as { toDate: () => Date }).toDate() : value;
+  if (dateValue instanceof Date && !Number.isNaN(dateValue.getTime())) return dateValue.toISOString();
+  if (typeof dateValue === "string" || typeof dateValue === "number") {
+    const date = new Date(dateValue);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
   }
-
-  const data = snapshot.data() as DocumentData;
-
-  if (
-    data.status === "hidden" ||
-    data.isActive === false
-  ) {
-    return {
-      ok: false,
-      error: "Selected category is not active.",
-    };
-  }
-
-  return {
-    ok: true,
-    name: text(data.name ?? data.title, 80),
-    slug: text(data.slug, 100),
-  };
+  return null;
 }
-
-function toPost(id: string, data: DocumentData) {
+function toPost(data: Record<string, unknown>, id: string) {
+  const authorData = data.author && typeof data.author === "object" ? data.author as Record<string, unknown> : null;
+  const status: PostStatus = data.status === "published" ? "published" : data.status === "pending" ? "pending" : "draft";
   return {
-    id,
-    title: text(data.title, 180),
-    slug: text(data.slug, 180),
-    excerpt: text(data.excerpt, 500),
-    content: data.content ?? {},
-    categoryId: text(data.categoryId, 200),
-    category: text(data.category, 80),
-    categorySlug: text(data.categorySlug, 100),
-    featuredImage: data.featuredImage ?? null,
-    tags: Array.isArray(data.tags) ? data.tags : [],
-    seoTitle: text(data.seoTitle, 180),
+    id, title: text(data.title, 180), slug: text(data.slug, 180), excerpt: text(data.excerpt, 500),
+    content: data.content ?? {}, categoryId: text(data.categoryId, 200), category: text(data.category, 80),
+    categorySlug: text(data.categorySlug, 100), featuredImage: data.featuredImage ?? null,
+    tags: Array.isArray(data.tags) ? data.tags : [], seoTitle: text(data.seoTitle, 180),
     seoDescription: text(data.seoDescription, 300),
-    status:
-      data.status === "published" ? "published" : "draft",
-    createdAt:
-      data.createdAt?.toDate?.()?.toISOString?.() ?? null,
-    updatedAt:
-      data.updatedAt?.toDate?.()?.toISOString?.() ?? null,
-    publishedAt:
-      data.publishedAt?.toDate?.()?.toISOString?.() ?? null,
+    author: authorData ? {
+      id: text(authorData.id, 200), name: text(authorData.name, 100), email: text(authorData.email, 200),
+      slug: text(authorData.slug, 180), bio: text(authorData.bio, 500), image: text(authorData.image, 2000),
+    } : null,
+    authorId: text(data.authorId, 200), status,
+    createdAt: dateIso(data.createdAt), updatedAt: dateIso(data.updatedAt), publishedAt: dateIso(data.publishedAt),
   };
 }
-
-/* GET: List posts or retrieve one post */
+async function slugTaken(slug: string, exceptId?: string): Promise<boolean> {
+  const snapshot = await adminDb.collection(COLLECTION).where("slug", "==", slug).get();
+  return snapshot.docs.some((doc) => doc.id !== exceptId);
+}
+async function validateCategory(categoryId: string) {
+  if (!categoryId) return null;
+  const doc = await adminDb.collection("categories").doc(categoryId).get();
+  if (!doc.exists) return { ok: false as const, error: "Selected category does not exist." };
+  const data = doc.data()!;
+  if (data.status === "hidden" || data.isActive === false) return { ok: false as const, error: "Selected category is not active." };
+  return { ok: true as const, name: text(data.name ?? data.title, 80), slug: text(data.slug, 100) };
+}
 
 export async function GET(request: NextRequest) {
-  const admin = await requireAdminSession();
-
-  if (!admin) return unauthorized();
-
+  const user = await requireRoleSession(["administrator", "editor", "author"]);
+  if (!user) return unauthorized();
   try {
-    const id = text(
-      request.nextUrl.searchParams.get("id"),
-      200
-    );
-
+    const id = text(request.nextUrl.searchParams.get("id"), 200);
     if (id) {
-      if (id.includes("/")) {
-        return fail("Invalid article ID.");
-      }
-
-      const snapshot = await adminDb
-        .collection(COLLECTION)
-        .doc(id)
-        .get();
-
-      if (!snapshot.exists) {
-        return fail("Article not found.", 404);
-      }
-
-      return NextResponse.json({
-        post: toPost(snapshot.id, snapshot.data()!),
-      });
+      const doc = await adminDb.collection(COLLECTION).doc(id).get();
+      if (!doc.exists) return fail("Article not found.", 404);
+      const data = doc.data()!;
+      if (user.role === "author" && data.authorId !== user.uid) return forbidden("You can only access your own articles.");
+      return NextResponse.json({ post: toPost(data, doc.id) }, { headers: { "Cache-Control": "no-store" } });
     }
-
-    const snapshot = await adminDb
-      .collection(COLLECTION)
-      .get();
-
-    const posts = snapshot.docs
-      .map((doc) => toPost(doc.id, doc.data()))
-      .sort((a, b) => {
-        const aTime = a.updatedAt
-          ? new Date(a.updatedAt).getTime()
-          : 0;
-
-        const bTime = b.updatedAt
-          ? new Date(b.updatedAt).getTime()
-          : 0;
-
-        return bTime - aTime;
-      });
-
-    return NextResponse.json({ posts });
+    const snapshot = user.role === "author"
+      ? await adminDb.collection(COLLECTION).where("authorId", "==", user.uid).get()
+      : await adminDb.collection(COLLECTION).get();
+    const posts = snapshot.docs.map((doc) => toPost(doc.data(), doc.id))
+      .sort((a, b) => (b.updatedAt ? new Date(b.updatedAt).getTime() : 0) - (a.updatedAt ? new Date(a.updatedAt).getTime() : 0));
+    return NextResponse.json({ posts }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("GET posts failed:", error);
     return fail("Could not load articles.", 500);
   }
 }
 
-/* POST: Create article */
-
 export async function POST(request: NextRequest) {
-  const admin = await requireAdminSession();
-
-  if (!admin) return unauthorized();
-
+  const user = await requireRoleSession(["administrator", "editor", "author"]);
+  if (!user) return unauthorized();
   const body = await readJson(request);
-
-  if (!body) {
-    return fail("Invalid request.", 415);
-  }
-
+  if (!body) return fail("Invalid request.", 415);
   const parsed = parseInput(body);
-
-  if (!parsed.ok) {
-    return fail(parsed.error);
-  }
-
+  if (!parsed.ok) return fail(parsed.error);
   try {
-    if (await slugTaken(parsed.value.slug)) {
-      return fail(
-        "This article slug is already in use.",
-        409
-      );
-    }
-
-    const category = await validateCategory(
-      parsed.value.categoryId
-    );
-
-    if (category && !category.ok) {
-      return fail(category.error, 400);
-    }
-
+    if (await slugTaken(parsed.value.slug)) return fail("This article slug is already in use.", 409);
+    const category = await validateCategory(parsed.value.categoryId);
+    if (category && !category.ok) return fail(category.error, 400);
+    const status: PostStatus = user.role === "author" ? "pending" : parsed.value.status;
+    const now = new Date();
     const postData = {
-      ...parsed.value,
-      category:
-        category?.name ?? parsed.value.category,
-      categorySlug:
-        category?.slug ?? parsed.value.categorySlug,
-      authorId: admin.uid,
-      createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-      publishedAt:
-        parsed.value.status === "published"
-          ? FieldValue.serverTimestamp()
-          : null,
+      ...parsed.value, status, category: category?.name ?? parsed.value.category,
+      categorySlug: category?.slug ?? parsed.value.categorySlug,
+      authorId: user.role === "author" ? user.uid : parsed.value.author.id,
+      createdAt: now, updatedAt: now, publishedAt: status === "published" ? now : null,
+      submittedAt: status === "pending" ? now : null,
     };
-
-    const ref = await adminDb
-      .collection(COLLECTION)
-      .add(postData);
-
-    const snapshot = await ref.get();
-
-    return NextResponse.json(
-      {
-        post: toPost(ref.id, snapshot.data()!),
-      },
-      { status: 201 }
-    );
+    const ref = await adminDb.collection(COLLECTION).add(postData);
+    const saved = await ref.get();
+    if (!saved.exists) return fail("Article was saved but could not be reloaded.", 500);
+    return NextResponse.json({ post: toPost(saved.data()!, saved.id) }, { status: 201 });
   } catch (error) {
     console.error("POST posts failed:", error);
     return fail("Could not create the article.", 500);
   }
 }
 
-/* PATCH: Update article */
-
 export async function PATCH(request: NextRequest) {
-  const admin = await requireAdminSession();
-
-  if (!admin) return unauthorized();
-
+  const user = await requireRoleSession(["administrator", "editor", "author"]);
+  if (!user) return unauthorized();
   const body = await readJson(request);
-
-  if (!body) {
-    return fail("Invalid request.", 415);
-  }
-
+  if (!body) return fail("Invalid request.", 415);
   const id = text(body.id, 200);
-
-  if (!id || id.includes("/")) {
-    return fail("Article ID is required.");
-  }
-
+  if (!id) return fail("Article ID is required.");
   const parsed = parseInput(body);
-
-  if (!parsed.ok) {
-    return fail(parsed.error);
-  }
-
+  if (!parsed.ok) return fail(parsed.error);
   try {
-    const ref = adminDb
-      .collection(COLLECTION)
-      .doc(id);
-
-    const existing = await ref.get();
-
-    if (!existing.exists) {
-      return fail("Article not found.", 404);
-    }
-
-    if (await slugTaken(parsed.value.slug, id)) {
-      return fail(
-        "This article slug is already in use.",
-        409
-      );
-    }
-
-    const category = await validateCategory(
-      parsed.value.categoryId
-    );
-
-    if (category && !category.ok) {
-      return fail(category.error, 400);
-    }
-
-    const oldData = existing.data()!;
+    const ref = adminDb.collection(COLLECTION).doc(id);
+    const oldDoc = await ref.get();
+    if (!oldDoc.exists) return fail("Article not found.", 404);
+    const oldData = oldDoc.data()!;
+    if (user.role === "author" && oldData.authorId !== user.uid) return forbidden("You can only edit your own articles.");
+    if (await slugTaken(parsed.value.slug, id)) return fail("This article slug is already in use.", 409);
+    const category = await validateCategory(parsed.value.categoryId);
+    if (category && !category.ok) return fail(category.error, 400);
     const wasPublished = oldData.status === "published";
-
+    const status: PostStatus = user.role === "author" ? "pending" : parsed.value.status;
+    const now = new Date();
     const updateData: Record<string, unknown> = {
-      ...parsed.value,
-      category:
-        category?.name ?? parsed.value.category,
-      categorySlug:
-        category?.slug ?? parsed.value.categorySlug,
-      updatedAt: FieldValue.serverTimestamp(),
-      publishedAt:
-        parsed.value.status === "published"
-          ? wasPublished && oldData.publishedAt
-            ? oldData.publishedAt
-            : FieldValue.serverTimestamp()
-          : null,
+      ...parsed.value, authorId: user.role === "author" ? user.uid : parsed.value.author.id,
+      status, category: category?.name ?? parsed.value.category, categorySlug: category?.slug ?? parsed.value.categorySlug,
+      updatedAt: now,
+      publishedAt: status === "published" ? (wasPublished && oldData.publishedAt ? oldData.publishedAt : now) : null,
     };
-
+    if (status === "pending") updateData.submittedAt = now;
     await ref.update(updateData);
-
     const updated = await ref.get();
-
-    return NextResponse.json({
-      post: toPost(updated.id, updated.data()!),
-    });
+    if (!updated.exists) return fail("Could not reload the updated article.", 500);
+    return NextResponse.json({ post: toPost(updated.data()!, updated.id) });
   } catch (error) {
     console.error("PATCH posts failed:", error);
     return fail("Could not update the article.", 500);
   }
 }
 
-/* DELETE: Delete article */
-
 export async function DELETE(request: NextRequest) {
-  const admin = await requireAdminSession();
-
-  if (!admin) return unauthorized();
-
-  const id = text(
-    request.nextUrl.searchParams.get("id"),
-    200
-  );
-
-  if (!id || id.includes("/")) {
-    return fail("Article ID is required.");
-  }
-
+  const user = await requireAdminSession();
+  if (!user) return forbidden("Administrator access required.");
+  const id = text(request.nextUrl.searchParams.get("id"), 200);
+  if (!id) return fail("Article ID is required.");
   try {
-    const ref = adminDb
-      .collection(COLLECTION)
-      .doc(id);
-
-    const snapshot = await ref.get();
-
-    if (!snapshot.exists) {
-      return fail("Article not found.", 404);
-    }
-
+    const ref = adminDb.collection(COLLECTION).doc(id);
+    const doc = await ref.get();
+    if (!doc.exists) return fail("Article not found.", 404);
     await ref.delete();
-
-    return NextResponse.json({
-      success: true,
-    });
+    return NextResponse.json({ success: true });
   } catch (error) {
     console.error("DELETE posts failed:", error);
     return fail("Could not delete the article.", 500);

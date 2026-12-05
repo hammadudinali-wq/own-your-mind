@@ -1,3 +1,4 @@
+import WebsiteHeading from "@/components/site/WebsiteHeading";
 
 import Link from "next/link";
 import { categories } from "@/lib/blog-data";
@@ -10,9 +11,7 @@ export default function Categories() {
           Explore Topics
         </span>
 
-        <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-          Browse By Categories
-        </h2>
+        <WebsiteHeading id="categories-browse" fallback="Browse By Categories" as="h2" className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl" />
 
         <p className="mt-3 max-w-xl text-sm leading-7 text-slate-500">
           Find the topics that matter to you and discover ideas worth exploring.
@@ -49,3 +48,4 @@ export default function Categories() {
     </section>
   );
 }
+

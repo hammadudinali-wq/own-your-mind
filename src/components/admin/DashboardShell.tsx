@@ -57,21 +57,11 @@ const ImageIcon = () => (
   </Svg>
 );
 
-const QuizIcon = () => (
-  <Svg size={18}>
-    <rect x="4" y="3" width="16" height="18" rx="2" />
-    <path d="M8 8h8" />
-    <path d="M8 12h3" />
-    <path d="m14 12 1.5 1.5L18 11" />
-    <path d="M8 16h8" />
-  </Svg>
-);
 
-const FreebieIcon = () => (
+const ChartIcon = () => (
   <Svg size={18}>
-    <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" />
-    <path d="M4 5.5v15" />
-    <path d="M8 7h8M8 11h6" />
+    <path d="M3 3v18h18" />
+    <path d="m7 14 4-4 4 4 6-7" />
   </Svg>
 );
 const SlidersIcon = () => (
@@ -111,11 +101,12 @@ const ExternalIcon = () => (
 /* ---------- PREMIUM BRAND MARK ---------- */
 function BrandMark() {
   return (
-    <span className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[17px] border border-[#d8c29b]/50 bg-gradient-to-br from-white/10 to-white/[0.03] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.55)]">
-      <span className="font-serif text-[29px] font-medium leading-none text-[#e8cda5]">
-        O
-      </span>
-      <span className="absolute bottom-[8px] right-[8px] h-1.5 w-1.5 rounded-full bg-[#e8b88a] shadow-[0_0_8px_2px_rgba(232,184,138,0.45)]" />
+    <span className="flex h-12 w-12 shrink-0 items-center justify-center">
+      <img
+        src="/header-gemini-logo.jpeg"
+        alt="OWN YOUR MIND"
+        className="h-12 w-12 rounded-full object-cover"
+      />
     </span>
   );
 }
@@ -123,14 +114,17 @@ function BrandMark() {
 /* ---------- DATA ---------- */
 const navigation = [
   { label: "Overview", href: "/admin/dashboard", icon: <HomeIcon /> },
+    { label: "Website Content Manager", href: "/admin/dashboard/website-content", icon: <HomeIcon /> },
   { label: "All Posts", href: "/admin/dashboard/posts", icon: <PostsIcon /> },
+    { label: "Authors", href: "/admin/dashboard/authors" },
+  { label: "Anxiety", href: "/admin/dashboard/category-posts/anxiety", icon: <GridIcon /> },
+  { label: "Symptoms", href: "/admin/dashboard/category-posts/symptoms", icon: <GridIcon /> },
+  { label: "Treatments", href: "/admin/dashboard/category-posts/treatments", icon: <GridIcon /> },
+  { label: "Therapy", href: "/admin/dashboard/category-posts/therapy", icon: <GridIcon /> },
   { label: "Therapy Resources", href: "/admin/dashboard/therapy-resources", icon: <GridIcon /> },
   { label: "Categories", href: "/admin/dashboard/categories", icon: <GridIcon /> },
-  { label: "Quizzes", href: "/admin/dashboard/quizzes", icon: <QuizIcon /> },
-  { label: "Personal Stories", href: "/admin/dashboard/personal-stories", icon: <PostsIcon /> },
-  { label: "Freebies", href: "/admin/dashboard/freebies", icon: <FreebieIcon /> },
-  { label: "Podcasts", href: "/admin/dashboard/podcasts", icon: <PostsIcon /> },
-  { label: "Webinars", href: "/admin/dashboard/webinars", icon: <PostsIcon /> },
+  { label: "Site Stats", href: "/admin/dashboard/site-stats", icon: <ChartIcon /> },
+  { label: "Ads Manager", href: "/admin/dashboard/ads", icon: <ImageIcon /> },
   { label: "Media", href: "/admin/dashboard/media", icon: <ImageIcon /> },
   { label: "Settings", href: "/admin/dashboard/settings", icon: <SlidersIcon /> },
 ];
@@ -141,15 +135,17 @@ function isActive(pathname: string, href: string) {
 }
 
 function pageTitle(pathname: string) {
+  if (pathname.startsWith("/admin/dashboard/users")) return "Users Management";
   if (pathname.startsWith("/admin/dashboard/posts/new")) return "Create Article";
   if (pathname.startsWith("/admin/dashboard/posts")) return "All Posts";
   if (pathname.startsWith("/admin/dashboard/categories")) return "Categories";
-  if (pathname.startsWith("/admin/dashboard/quizzes")) return "Quizzes";
   if (pathname.startsWith("/admin/dashboard/freebies")) return "Freebies";
   if (pathname.startsWith("/admin/dashboard/podcasts")) return "Podcast Studio";
   if (pathname.startsWith("/admin/dashboard/webinars")) return "Webinar Studio";
+  if (pathname.startsWith("/admin/dashboard/ads")) return "Ads Manager";
   if (pathname.startsWith("/admin/dashboard/media")) return "Media Library";
   if (pathname.startsWith("/admin/dashboard/settings")) return "Settings";
+  if (pathname.startsWith("/admin/dashboard/site-stats")) return "Site Stats";
   return "Dashboard Overview";
 }
 
@@ -157,9 +153,11 @@ function pageTitle(pathname: string) {
 function SidebarContent({
   pathname,
   onNavigate,
+  role,
 }: {
   pathname: string;
   onNavigate?: () => void;
+  role: "administrator" | "editor" | "author";
 }) {
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-gradient-to-b from-[#16322a] via-[#1f3d34] to-[#2c5646] text-white">
@@ -185,7 +183,7 @@ function SidebarContent({
             <span className="text-[17px] font-semibold tracking-[0.15em] text-[#f7f4ec]">
               OWN YOUR
             </span>
-            <span className="mt-1.5 text-[20px] font-semibold tracking-[0.19em] text-[#e8b88a]">
+            <span className="mt-1.5 text-[20px] font-semibold tracking-[0.19em] text-[#ffad66]">
               MIND.
             </span>
           </span>
@@ -260,7 +258,18 @@ function SidebarContent({
         </p>
 
         <div className="space-y-1.5">
-          {navigation.map((item) => {
+          {navigation
+            .filter((item) =>
+              role === "administrator" ||
+              item.href === "/admin/dashboard" ||
+              item.href === "/admin/dashboard/posts"
+            )
+            .concat(
+              role === "administrator"
+                ? [{ label: "Users", href: "/admin/dashboard/users", icon: <PostsIcon /> }]
+                : []
+            )
+            .map((item) => {
             const active = isActive(pathname, item.href);
 
             return (
@@ -319,7 +328,13 @@ function SidebarContent({
 }
 
 /* ---------- SHELL ---------- */
-export default function DashboardShell({ children }: { children: ReactNode }) {
+export default function DashboardShell({
+  children,
+  role,
+}: {
+  children: ReactNode;
+  role: "administrator" | "editor" | "author";
+}) {
   const pathname = usePathname() ?? "";
   const [open, setOpen] = useState(false);
 
@@ -327,7 +342,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen bg-[#f6f7f3] text-[#22312c]">
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-[270px] shrink-0 lg:block">
-        <SidebarContent pathname={pathname} />
+        <SidebarContent pathname={pathname} role={role} />
       </aside>
 
       {/* Mobile drawer */}
@@ -336,6 +351,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
           <div className="h-full w-[280px] max-w-[85%] shadow-2xl">
             <SidebarContent
               pathname={pathname}
+              role={role}
               onNavigate={() => setOpen(false)}
             />
           </div>
@@ -393,6 +409,17 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
 
 
 

@@ -1,6 +1,7 @@
 
 import type { DocumentData } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase-admin";
+import { cacheLife, cacheTag } from "next/cache";
 
 export type WebinarStatus = "draft" | "published";
 export type WebinarPlatform = "youtube" | "zoom" | "recording" | "other";
@@ -67,6 +68,9 @@ export function toWebinar(id: string, data: DocumentData): Webinar {
 export async function getPublishedWebinars(
   maximum = 50
 ): Promise<Webinar[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("public-webinars");
   const snapshot = await adminDb
     .collection("webinars")
     .where("status", "==", "published")
@@ -85,6 +89,9 @@ export async function getPublishedWebinars(
 export async function getPublishedWebinarBySlug(
   slug: string
 ): Promise<Webinar | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("public-webinars");
   const snapshot = await adminDb
     .collection("webinars")
     .where("slug", "==", slug)

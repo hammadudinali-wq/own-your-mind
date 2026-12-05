@@ -204,7 +204,7 @@ export default function MediaPage() {
           </div>
 
           <h3 className="mt-4 text-lg font-semibold text-[#263D32]">
-            Upload your images
+            Upload featured image
           </h3>
 
           <p className="mt-2 text-sm text-[#829087]">
@@ -482,3 +482,5 @@ export default function MediaPage() {
     </main>
   );
 }
+
+

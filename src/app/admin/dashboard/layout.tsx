@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+﻿import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -18,7 +18,7 @@ async function AdminAuthGate({
     redirect("/admin/login");
   }
 
-  return <DashboardShell>{children}</DashboardShell>;
+  return <DashboardShell role={admin.role}>{children}</DashboardShell>;
 }
 
 export default function DashboardLayout({

@@ -1,10 +1,9 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   getPublishedPersonalStoryBySlug,
 } from "@/lib/personal-stories";
 import SiteHeader from "@/components/site/SiteHeader";
-import SiteFooter from "@/components/site/SiteFooter";
 
 
 type PageProps = {
@@ -128,7 +127,6 @@ export default async function PersonalStoryDetailPage({ params }: PageProps) {
         </div>
       </article>
 
-      <SiteFooter />
     </main>
   );
 }

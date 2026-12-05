@@ -26,7 +26,7 @@ export default function Newsletter() {
             href="/blogs"
             className="mt-8 inline-flex items-center gap-3 rounded-lg bg-white px-7 py-4 text-xs font-bold text-blue-800 shadow-lg transition hover:-translate-y-1 hover:bg-blue-50"
           >
-            Explore Latest Articles →
+            Explore Latest Articles 
           </Link>
         </div>
       </div>

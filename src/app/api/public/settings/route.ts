@@ -70,6 +70,11 @@ export async function GET() {
           ? data.linkedin
           : DEFAULT_SITE_SETTINGS.linkedin,
 
+      pinterest:
+        typeof data?.pinterest === "string"
+          ? data.pinterest
+          : DEFAULT_SITE_SETTINGS.pinterest,
+
       podcastSpotify:
         typeof data?.podcastSpotify === "string"
           ? data.podcastSpotify

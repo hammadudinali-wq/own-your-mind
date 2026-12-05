@@ -1,4 +1,4 @@
-﻿
+
 import Image from "next/image";
 import Link from "next/link";
 
@@ -58,7 +58,7 @@ export default function Hero() {
             className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-black transition hover:text-blue-700"
           >
             Read the story
-            <span className="text-lg">â†’</span>
+            <span className="text-lg"></span>
           </Link>
         </div>
       </article>

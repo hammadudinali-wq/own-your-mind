@@ -306,7 +306,7 @@ export default function AdminLogin() {
                 key={feature}
                 className="flex items-center gap-3 text-[16px] text-white/90"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 text-[#e8b88a]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 text-[#F4B183]">
                   <CheckIcon />
                 </span>
                 {feature}
@@ -483,3 +483,4 @@ export default function AdminLogin() {
     </main>
   );
 }
+

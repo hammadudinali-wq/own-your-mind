@@ -1,5 +1,6 @@
-﻿import type { DocumentData } from "firebase-admin/firestore";
+import type { DocumentData } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase-admin";
+import { cacheLife, cacheTag } from "next/cache";
 
 export type PodcastStatus = "draft" | "published";
 export type PodcastAudioType = "upload" | "external";
@@ -57,6 +58,9 @@ export function toPodcast(id: string, data: DocumentData): Podcast {
 }
 
 export async function getPublishedPodcasts(maximum = 50): Promise<Podcast[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("public-podcasts");
   const snapshot = await adminDb
     .collection("podcasts")
     .where("status", "==", "published")
@@ -75,6 +79,9 @@ export async function getPublishedPodcasts(maximum = 50): Promise<Podcast[]> {
 export async function getPublishedPodcastBySlug(
   slug: string
 ): Promise<Podcast | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("public-podcasts");
   const snapshot = await adminDb
     .collection("podcasts")
     .where("slug", "==", slug)

@@ -94,7 +94,7 @@ export default function FeaturedArticles() {
         <span className="relative after:absolute after:-bottom-1 after:left-0 after:h-[2px] after:w-0 after:bg-blue-700 after:transition-all after:duration-300 group-hover:after:w-full">
           Explore All Stories
         </span>
-        <span className="text-lg">→</span>
+        <span className="text-lg"></span>
       </Link>
     </aside>
   );

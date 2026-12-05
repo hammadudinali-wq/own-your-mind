@@ -10,13 +10,19 @@ const KEYS = [
   "tagline",
   "description",
   "contactEmail",
+  "canonicalBaseUrl",
+  "googleAnalyticsId",
+  "googleSearchConsoleVerification",
   "seoTitle",
   "seoDescription",
+  "robotsTxt",
+  "llmsTxt",
   "facebook",
   "instagram",
   "x",
   "youtube",
   "linkedin",
+  "pinterest",
   "podcastSpotify",
   "podcastApple",
   "webinarFacebook",
@@ -32,13 +38,19 @@ const LIMITS: Record<Key, number> = {
   tagline: 120,
   description: 300,
   contactEmail: 120,
+  canonicalBaseUrl: 300,
+  googleAnalyticsId: 30,
+  googleSearchConsoleVerification: 200,
   seoTitle: 70,
   seoDescription: 160,
+  robotsTxt: 10000,
+  llmsTxt: 20000,
   facebook: 300,
   instagram: 300,
   x: 300,
   youtube: 300,
   linkedin: 300,
+  pinterest: 300,
   podcastSpotify: 300,
   podcastApple: 300,
   webinarFacebook: 300,
@@ -50,13 +62,19 @@ const LABELS: Record<Key, string> = {
   tagline: "Tagline",
   description: "Description",
   contactEmail: "Contact email",
+  canonicalBaseUrl: "Canonical Website URL",
+  googleAnalyticsId: "Google Analytics Measurement ID",
+  googleSearchConsoleVerification: "Google Search Console Verification",
   seoTitle: "SEO title",
   seoDescription: "SEO description",
+  robotsTxt: "Robots.txt",
+  llmsTxt: "LLMs.txt",
   facebook: "Facebook",
   instagram: "Instagram",
   x: "X",
   youtube: "YouTube",
   linkedin: "LinkedIn",
+  pinterest: "Pinterest",
   podcastSpotify: "Spotify Podcast",
   podcastApple: "Apple Podcasts",
   webinarFacebook: "Facebook Webinar",
@@ -69,6 +87,7 @@ const URL_KEYS: Key[] = [
   "x",
   "youtube",
   "linkedin",
+  "pinterest",
   "podcastSpotify",
   "podcastApple",
   "webinarFacebook",
@@ -80,14 +99,34 @@ const DEFAULTS: SiteSettings = {
   tagline: "Calm reads for restless minds",
   description: "Blogs, stories, quizzes and resources for mental and emotional wellbeing.",
   contactEmail: "",
+  canonicalBaseUrl: "https://own-your-mind.vercel.app",
+  googleAnalyticsId: "",
+  googleSearchConsoleVerification: "",
   seoTitle: "OWN YOUR MIND | Calm Reads for Restless Minds",
   seoDescription:
     "Blogs, stories, quizzes and resources for mental and emotional wellbeing. Calm reads for restless minds.",
-  facebook: "",
-  instagram: "",
+  robotsTxt: ["User-agent: *", "Allow: /", "Disallow: /admin", "Disallow: /api"].join("\n"),
+  llmsTxt: `# OWN YOUR MIND
+
+Welcome to OWN YOUR MIND, a website featuring articles, resources, quizzes, podcasts and personal stories about mental and emotional wellbeing.
+
+## Website
+- Homepage: /
+- Blog articles: /blogs
+- Quizzes: /quizzes
+- Podcasts: /podcasts
+- Personal stories: /personal-stories
+- Free resources: /freebies
+
+## Content guidance
+Use publicly accessible pages as sources. Respect copyright and attribute content appropriately.
+`,
+  facebook: "https://www.facebook.com/ownyourminds",
+  instagram: "https://www.instagram.com/ownyourmindes/",
   x: "",
   youtube: "",
   linkedin: "",
+  pinterest: "https://www.pinterest.com/ownyourminds/",
   podcastSpotify: "",
   podcastApple: "",
   webinarFacebook: "",
@@ -158,6 +197,52 @@ function parse(body: Record<string, unknown>): ParseResult {
     if (value[key] && !/^https?:\/\/\S+$/i.test(value[key])) {
       return { ok: false, error: `${LABELS[key]} link must start with http:// or https://.` };
     }
+  }
+
+  const canonicalInput = value.canonicalBaseUrl;
+
+  try {
+    const canonicalUrl = new URL(canonicalInput);
+
+    if (
+      canonicalUrl.protocol !== "https:" ||
+      canonicalUrl.pathname !== "/" ||
+      canonicalUrl.search ||
+      canonicalUrl.hash ||
+      canonicalUrl.username ||
+      canonicalUrl.password
+    ) {
+      return {
+        ok: false,
+        error: "Canonical Website URL must be an HTTPS domain without a path.",
+      };
+    }
+
+    value.canonicalBaseUrl = canonicalUrl.origin;
+  } catch {
+    return {
+      ok: false,
+      error: "Please enter a valid Canonical Website URL.",
+    };
+  }
+  if (
+    value.googleAnalyticsId &&
+    !/^G-[A-Z0-9]+$/i.test(value.googleAnalyticsId)
+  ) {
+    return {
+      ok: false,
+      error: "Enter a valid Google Analytics Measurement ID, for example G-XXXXXXXXXX.",
+    };
+  }
+
+  if (
+    value.googleSearchConsoleVerification &&
+    !/^[A-Za-z0-9_=-]+$/.test(value.googleSearchConsoleVerification)
+  ) {
+    return {
+      ok: false,
+      error: "Please enter a valid Google Search Console verification token.",
+    };
   }
 
   return { ok: true, value };

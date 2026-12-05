@@ -1,4 +1,5 @@
-﻿import { adminDb } from "@/lib/firebase-admin";
+import { adminDb } from "@/lib/firebase-admin";
+import { cacheLife, cacheTag } from "next/cache";
 import type { DocumentData } from "firebase-admin/firestore";
 
 export type PublicQuizOption = {
@@ -76,6 +77,9 @@ function toPublicQuiz(id: string, data: DocumentData): PublicQuiz {
 }
 
 export async function getPublishedQuizzes(): Promise<PublicQuiz[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("public-quizzes");
   const snapshot = await adminDb
     .collection("quizzes")
     .where("status", "==", "published")
@@ -90,6 +94,9 @@ export async function getPublishedQuizzes(): Promise<PublicQuiz[]> {
 export async function getPublishedQuizBySlug(
   slug: string
 ): Promise<PublicQuiz | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("public-quizzes");
   if (!slug || slug.includes("/")) return null;
 
   const snapshot = await adminDb

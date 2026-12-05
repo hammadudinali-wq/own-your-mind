@@ -654,7 +654,7 @@ export default function PodcastsAdminPage() {
                   </div>
 
                   <label className="inline-flex cursor-pointer items-center rounded-full border border-[#dce4d8] bg-white px-4 py-2.5 text-xs font-semibold text-[#405746] hover:bg-[#f2f5ef]">
-                    {uploadingCover ? "Uploading cover..." : "Choose cover image"}
+                    {uploadingCover ? "Uploading cover..." : "Upload featured image"}
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
@@ -837,3 +837,5 @@ export default function PodcastsAdminPage() {
     </div>
   );
 }
+
+

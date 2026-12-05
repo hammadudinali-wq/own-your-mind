@@ -72,7 +72,7 @@ export default function LatestBlogs() {
 
                 <div className="mt-5 text-[10px] font-extrabold uppercase tracking-[1.5px] text-gray-950">
                   <span className="relative inline-block pb-1 after:absolute after:bottom-0 after:left-0 after:h-[2px] after:w-0 after:bg-blue-700 after:transition-all after:duration-300 group-hover:after:w-full">
-                    Read Article →
+                    Read Article 
                   </span>
                 </div>
               </div>

@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import type { CSSProperties } from "react";
 import { connection } from "next/server";
 import SiteHeader from "@/components/site/SiteHeader";
-import SiteFooter from "@/components/site/SiteFooter";
 import BlogsExplorer from "@/components/site/BlogsExplorer";
 import type { BlogListItem } from "@/components/site/BlogsExplorer";
 import { formatDate, getPublishedPosts } from "@/lib/public-posts";
@@ -55,7 +54,7 @@ function ListSkeleton() {
       <div className="mx-auto h-12 w-2/3 animate-pulse rounded-2xl bg-[#e3ebe5]" />
       <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
         {[0, 1, 2].map((n) => (
-          <div key={n} className="aspect-[4/3] animate-pulse rounded-[28px] bg-[#e3ebe5]" />
+          <div key={n} className="aspect-[16/9] animate-pulse rounded-[20px] bg-[#E9F0EA]" />
         ))}
       </div>
     </div>
@@ -70,7 +69,6 @@ export default function BlogsPage() {
       <Suspense fallback={<ListSkeleton />}>
         <BlogsContent />
       </Suspense>
-      <SiteFooter />
     </div>
   );
 }

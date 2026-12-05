@@ -1,3 +1,4 @@
+import WebsiteHeading from "@/components/site/WebsiteHeading";
 import { connection } from "next/server";
 
 import Link from "next/link";
@@ -103,7 +104,7 @@ export default async function PodcastDetailPage({ params }: PageProps) {
               />
             ) : (
               <div className="flex h-full items-center justify-center text-7xl">
-                🎙️
+                ðŸŽ™ï¸
               </div>
             )}
           </div>
@@ -147,9 +148,7 @@ export default async function PodcastDetailPage({ params }: PageProps) {
 
         {youtubeEmbedUrl && (
           <section className="mt-12">
-            <h2 className="mb-4 text-xl font-bold text-[#244f40]">
-              Watch this episode
-            </h2>
+            <WebsiteHeading id="podcasts-watch" fallback="Watch this episode" as="h2" className="mb-4 text-xl font-bold text-[#244f40]" />
 
             <div className="overflow-hidden rounded-3xl border border-[#dce4da] bg-black shadow-xl">
               <div className="aspect-video">
@@ -168,9 +167,7 @@ export default async function PodcastDetailPage({ params }: PageProps) {
 
         {isDirectAudio && (
           <section className="mt-12 rounded-3xl border border-[#dce4da] bg-white p-6 shadow-sm sm:p-8">
-            <h2 className="mb-4 text-xl font-bold text-[#315c4c]">
-              Listen to this episode
-            </h2>
+            <WebsiteHeading id="podcasts-listen" fallback="Listen to this episode" as="h2" className="mb-4 text-xl font-bold text-[#315c4c]" />
 
             <audio
               controls
@@ -204,3 +201,4 @@ export default async function PodcastDetailPage({ params }: PageProps) {
     </main>
   );
 }
+

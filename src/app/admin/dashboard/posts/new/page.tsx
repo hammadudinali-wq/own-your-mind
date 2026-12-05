@@ -1,5 +1,6 @@
-﻿
+
 "use client";
+import AuthorSelector from "@/components/blog/AuthorSelector";
 
 
 import NextImage from "next/image";import {
@@ -18,6 +19,8 @@ import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import Underline from "@tiptap/extension-underline";
+import { TableKit } from "@tiptap/extension-table";
+import { handleTablePaste } from "@/lib/tiptap-table-paste";
 
 type Category = {
   id: string;
@@ -102,6 +105,15 @@ export default function NewPostPage() {
   const [slugEdited, setSlugEdited] = useState(false);
   const [excerpt, setExcerpt] = useState("");
 
+  // Author profile
+  const [authorName, setAuthorName] = useState("");
+  const [selectedAuthorId, setSelectedAuthorId] = useState("");
+  const [selectedAuthorEmail, setSelectedAuthorEmail] = useState("");
+  const [selectedAuthorSlug, setSelectedAuthorSlug] = useState("");
+  const [authorBio, setAuthorBio] = useState("");
+  const [authorImage, setAuthorImage] = useState("");
+  const [authorImageUploading, setAuthorImageUploading] = useState(false);
+
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoryId, setCategoryId] = useState("");
   const [loadingCategories, setLoadingCategories] = useState(true);
@@ -117,15 +129,37 @@ export default function NewPostPage() {
 
   const [seoTitle, setSeoTitle] = useState("");
   const [seoDescription, setSeoDescription] = useState("");
+  const [htmlMode, setHtmlMode] = useState(false);
+  const [htmlSource, setHtmlSource] = useState("");
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("");
+  const [linkSelection, setLinkSelection] = useState<{ from: number; to: number } | null>(null);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [role, setRole] = useState<"administrator" | "editor" | "author">("author");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/verify", { credentials: "include" })
+      .then((response) => response.json())
+      .then((data) => {
+        if (active && data?.authenticated && data?.admin?.role) {
+          setRole(data.admin.role);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
       StarterKit,
+      TableKit.configure({ table: { resizable: true } }),
       Underline,
       Link.configure({
         openOnClick: false,
@@ -152,6 +186,7 @@ export default function NewPostPage() {
         class:
           "min-h-[380px] px-5 py-5 text-[15px] leading-8 text-[#48584b] outline-none",
       },
+      handlePaste: handleTablePaste,
     },
   });
 
@@ -185,8 +220,7 @@ export default function NewPostPage() {
         list
           .filter(
             (item: Record<string, unknown>) =>
-              item.status !== "hidden" &&
-              item.isActive !== false
+              true
           )
           .map((item: Record<string, unknown>) => ({
             id: String(item.id ?? ""),
@@ -215,6 +249,25 @@ export default function NewPostPage() {
   const selectedCategory = categories.find(
     (category) => category.id === categoryId
   );
+
+  // Preselect category when opening the editor from a category dashboard.
+  useEffect(() => {
+    const requestedCategory = new URLSearchParams(
+      window.location.search
+    ).get("category");
+
+    if (!requestedCategory || categories.length === 0) return;
+
+    const matchingCategory = categories.find(
+      (item) =>
+        String(item.slug ?? "").toLowerCase() ===
+        requestedCategory.toLowerCase()
+    );
+
+    if (matchingCategory?.id) {
+      setCategoryId(matchingCategory.id);
+    }
+  }, [categories]);
 
   function addTag() {
     const value = tagInput.trim().slice(0, 40);
@@ -369,49 +422,132 @@ export default function NewPostPage() {
     const { from, to } = editor.state.selection;
 
     if (from === to) {
-      setError("Pehle article mein woh text select karo jise link banana hai.");
+      setError("Please select the word or sentence you want to link.");
       return;
     }
 
-    const previousUrl = editor.getAttributes("link").href;
-    const url = window.prompt(
-      "Enter the link URL:",
-      previousUrl || "https://"
-    );
+    setLinkSelection({ from, to });
+    setLinkUrl(editor.getAttributes("link").href || "https://");
+    setLinkDialogOpen(true);
+    setError("");
+  }
 
-    if (url === null) return;
+  function applyArticleLink() {
+    if (!editor || !linkSelection) return;
 
-    if (!url.trim()) {
-      editor
-        .chain()
-        .focus()
-        .setTextSelection({ from, to })
+    const url = linkUrl.trim();
+
+    if (!url) {
+      editor.chain().focus()
+        .setTextSelection(linkSelection)
         .unsetLink()
         .run();
+
+      setLinkDialogOpen(false);
+      setLinkSelection(null);
       return;
     }
 
     try {
-      const parsed = new URL(url.trim());
+      const parsed = new URL(url);
 
       if (!["http:", "https:", "mailto:"].includes(parsed.protocol)) {
         setError("Please enter a valid HTTP, HTTPS or email link.");
         return;
       }
 
-      editor
-        .chain()
-        .focus()
-        .setTextSelection({ from, to })
-        .setLink({ href: url.trim() })
+      editor.chain().focus()
+        .setTextSelection(linkSelection)
+        .setLink({ href: url })
         .run();
 
+      setLinkDialogOpen(false);
+      setLinkSelection(null);
+      setLinkUrl("");
       setError("");
+      setSuccess("Link added successfully.");
     } catch {
       setError("Please enter a valid link URL.");
     }
   }
-  async function saveArticle(status: "draft" | "published") {
+
+  function removeArticleLink() {
+    if (!editor || !linkSelection) return;
+
+    editor.chain().focus()
+      .setTextSelection(linkSelection)
+      .unsetLink()
+      .run();
+
+    setLinkDialogOpen(false);
+    setLinkSelection(null);
+    setLinkUrl("");
+    setError("");
+    setSuccess("Link removed successfully.");
+  }
+
+  async function handleAuthorImageUpload(
+    event: ChangeEvent<HTMLInputElement>
+  ) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowedTypes.includes(file.type)) {
+      setError("Author photo must be JPG, PNG or WebP.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Author photo must be less than 5 MB.");
+      event.target.value = "";
+      return;
+    }
+
+    const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+    const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
+
+    if (!cloudName || !uploadPreset) {
+      setError("Cloudinary configuration is missing.");
+      event.target.value = "";
+      return;
+    }
+
+    setAuthorImageUploading(true);
+    setError("");
+    setSuccess("");
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("upload_preset", uploadPreset);
+
+      const response = await fetch(
+        `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+        { method: "POST", body: formData }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || typeof data.secure_url !== "string") {
+        throw new Error(data.error?.message || "Author photo upload failed.");
+      }
+
+      setAuthorImage(data.secure_url);
+      setSuccess("Author photo uploaded successfully.");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Author photo upload failed."
+      );
+    } finally {
+      setAuthorImageUploading(false);
+      event.target.value = "";
+    }
+  }
+
+  async function saveArticle(status: "draft" | "published" | "pending") {
     setError("");
     setSuccess("");
 
@@ -458,10 +594,18 @@ export default function NewPostPage() {
           category: selectedCategory?.name ?? "",
           categorySlug: selectedCategory?.slug ?? "",
           featuredImage,
+          author: {
+            id: selectedAuthorId,
+            name: authorName.trim(),
+            email: selectedAuthorEmail,
+            slug: selectedAuthorSlug,
+            bio: authorBio.trim(),
+            image: authorImage,
+          },
           tags,
           seoTitle: seoTitle.trim(),
           seoDescription: seoDescription.trim(),
-          status,
+          status: role === "author" ? "pending" : status,
         }),
       });
 
@@ -474,9 +618,11 @@ export default function NewPostPage() {
       }
 
       setSuccess(
-        status === "published"
-          ? "Article published successfully!"
-          : "Article saved as draft successfully!"
+        role === "author"
+          ? "Article submitted for review successfully!"
+          : status === "published"
+            ? "Article published successfully!"
+            : "Article saved as draft successfully!"
       );
 
       router.push("/admin/dashboard/posts");
@@ -496,7 +642,7 @@ export default function NewPostPage() {
     event: React.FormEvent<HTMLFormElement>
   ) {
     event.preventDefault();
-    void saveArticle("published");
+    void saveArticle(role === "author" ? "pending" : "published");
   }
 
   return (
@@ -529,7 +675,7 @@ export default function NewPostPage() {
             }
             className="w-fit rounded-xl border border-[#dfe5da] bg-white px-5 py-3 text-sm font-semibold text-[#526552] transition hover:bg-[#eff2eb]"
           >
-            â† Back to Posts
+            Back to All Posts
           </button>
         </div>
 
@@ -665,101 +811,187 @@ export default function NewPostPage() {
 
                 <div className="overflow-hidden rounded-xl border border-[#e4e8df]">
                   <div className="flex flex-wrap gap-2 border-b border-[#e4e8df] bg-[#fafbf8] p-3">
+  <ToolbarButton label="Paragraph" active={editor?.isActive("paragraph")} onClick={() => editor?.chain().focus().setParagraph().run()} />
+  <ToolbarButton label="H1" active={editor?.isActive("heading", { level: 1 })} onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()} />
+  <ToolbarButton label="H2" active={editor?.isActive("heading", { level: 2 })} onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()} />
+  <ToolbarButton label="H3" active={editor?.isActive("heading", { level: 3 })} onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()} />
 
-                    <ToolbarButton
-                      label="H1"
-                      active={editor?.isActive("heading", { level: 1 })}
-                      onClick={() =>
-                        editor?.chain().focus().toggleHeading({ level: 1 }).run()
-                      }
-                    />
+  <ToolbarButton label="B" active={editor?.isActive("bold")} onClick={() => editor?.chain().focus().toggleBold().run()} />
+  <ToolbarButton label="I" active={editor?.isActive("italic")} onClick={() => editor?.chain().focus().toggleItalic().run()} />
+  <ToolbarButton label="U" active={editor?.isActive("underline")} onClick={() => editor?.chain().focus().toggleUnderline().run()} />
+  <ToolbarButton label="S" active={editor?.isActive("strike")} onClick={() => editor?.chain().focus().toggleStrike().run()} />
 
-                    <ToolbarButton
-                      label="H2"
-                      active={editor?.isActive("heading", { level: 2 })}
-                      onClick={() =>
-                        editor?.chain().focus().toggleHeading({ level: 2 }).run()
-                      }
-                    />
+  <ToolbarButton
+    label="❝ ❞"
+    onClick={() => {
+      if (!editor) return;
+      const position = editor.state.selection.from;
+      editor.chain().focus().insertContentAt(position, "❝❞").setTextSelection(position + 1).run();
+    }}
+  />
 
-                    <ToolbarButton
-                      label="H3"
-                      active={editor?.isActive("heading", { level: 3 })}
-                      onClick={() =>
-                        editor?.chain().focus().toggleHeading({ level: 3 }).run()
-                      }
-                    />
+  <ToolbarButton label="❞¢ List" active={editor?.isActive("bulletList")} onClick={() => editor?.chain().focus().toggleBulletList().run()} />
+  <ToolbarButton label="1. List" active={editor?.isActive("orderedList")} onClick={() => editor?.chain().focus().toggleOrderedList().run()} />
+  <ToolbarButton label="Quote" active={editor?.isActive("blockquote")} onClick={() => editor?.chain().focus().toggleBlockquote().run()} />
+  <ToolbarButton label="Code" active={editor?.isActive("code")} onClick={() => editor?.chain().focus().toggleCode().run()} />
+  <ToolbarButton label="Code Block" active={editor?.isActive("codeBlock")} onClick={() => editor?.chain().focus().toggleCodeBlock().run()} />
+  <ToolbarButton label="Divider" onClick={() => editor?.chain().focus().setHorizontalRule().run()} />
+  <ToolbarButton label="Link" active={editor?.isActive("link")} onClick={insertLink} />
+  <ToolbarButton label="Clear Format" onClick={() => editor?.chain().focus().clearNodes().unsetAllMarks().run()} />
+  <ToolbarButton label="Undo" onClick={() => editor?.chain().focus().undo().run()} />
+  <ToolbarButton label="Redo" onClick={() => editor?.chain().focus().redo().run()} />
 
-                    <ToolbarButton
-                      label="B"
-                      active={editor?.isActive("bold")}
-                      onClick={() =>
-                        editor?.chain().focus().toggleBold().run()
-                      }
-                    />
+  <button
+    type="button"
+    onClick={() => {
+      if (!htmlMode) {
+        setHtmlSource(editor?.getHTML() ?? "");
+        setHtmlMode(true);
+      } else {
+        setHtmlMode(false);
+      }
+    }}
+    className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+      htmlMode
+        ? "border-[#3f6b5a] bg-[#3f6b5a] text-white"
+        : "border-[#dfe7e1] bg-white text-[#3f6b5a] hover:bg-[#eaf2ec]"
+    }`}
+  >
+    {htmlMode ? "Back to Visual Editor" : "</> HTML Code"}
+  </button>
+</div>
 
-                    <ToolbarButton
-                      label="I"
-                      active={editor?.isActive("italic")}
-                      onClick={() =>
-                        editor?.chain().focus().toggleItalic().run()
-                      }
-                    />
+{linkDialogOpen && (
+  <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#17251f]/50 p-4 backdrop-blur-sm">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="article-link-title"
+      className="w-full max-w-md rounded-2xl border border-[#dfe7e1] bg-white p-6 shadow-2xl"
+    >
+      <div className="mb-5 flex items-start justify-between gap-3">
+        <div>
+          <h3 id="article-link-title" className="text-lg font-semibold text-[#1f3d34]">
+            Add article link
+          </h3>
+          <p className="mt-1 text-sm text-[#718078]">
+            Add a URL to your selected word or sentence.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setLinkDialogOpen(false)}
+          className="rounded-lg px-2 py-1 text-xl text-[#718078] hover:bg-[#eaf2ec]"
+          aria-label="Close link dialog"
+        >
+          ×
+        </button>
+      </div>
 
-                    <ToolbarButton
-                      label="U"
-                      active={editor?.isActive("underline")}
-                      onClick={() =>
-                        editor?.chain().focus().toggleUnderline().run()
-                      }
-                    />
+      <label htmlFor="article-link-url" className="mb-2 block text-sm font-semibold text-[#354b39]">
+        Link URL
+      </label>
+      <input
+        id="article-link-url"
+        type="url"
+        value={linkUrl}
+        onChange={(event) => setLinkUrl(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") applyArticleLink();
+          if (event.key === "Escape") setLinkDialogOpen(false);
+        }}
+        placeholder="https://example.com"
+        autoFocus
+        className="w-full rounded-xl border border-[#dfe7e1] px-4 py-3 text-sm text-[#22312c] outline-none transition focus:border-[#6f9a86] focus:ring-2 focus:ring-[#eaf2ec]"
+      />
 
-                    <ToolbarButton
-                      label="â€¢ List"
-                      active={editor?.isActive("bulletList")}
-                      onClick={() =>
-                        editor?.chain().focus().toggleBulletList().run()
-                      }
-                    />
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={removeArticleLink}
+          className="rounded-lg px-3 py-2 text-sm font-semibold text-[#a05245] hover:bg-[#fff2ef]"
+        >
+          Remove link
+        </button>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setLinkDialogOpen(false)}
+            className="rounded-lg border border-[#dfe7e1] px-4 py-2.5 text-sm font-semibold text-[#52645a] hover:bg-[#fafbf8]"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={applyArticleLink}
+            className="rounded-lg bg-[#3f6b5a] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#315544]"
+          >
+            Apply Link
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+)}
 
-                    <ToolbarButton
-                      label="1. List"
-                      active={editor?.isActive("orderedList")}
-                      onClick={() =>
-                        editor?.chain().focus().toggleOrderedList().run()
-                      }
-                    />
+{htmlMode ? (
+  <div className="bg-[#fafbf8] p-4">
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <p className="text-sm font-semibold text-[#354b39]">
+          HTML Source Editor
+        </p>
+        <p className="mt-1 text-xs text-[#899487]">
+          Edit your article HTML. Apply changes to update the visual editor.
+        </p>
+      </div>
+      <span className="rounded-full bg-[#eaf2ec] px-3 py-1 text-xs font-medium text-[#3f6b5a]">
+        HTML Mode
+      </span>
+    </div>
 
-                    <ToolbarButton
-                      label="Quote"
-                      active={editor?.isActive("blockquote")}
-                      onClick={() =>
-                        editor?.chain().focus().toggleBlockquote().run()
-                      }
-                    />
+    <textarea
+      value={htmlSource}
+      onChange={(event) => setHtmlSource(event.target.value)}
+      spellCheck={false}
+      aria-label="Article HTML source"
+      className="min-h-[420px] w-full resize-y rounded-xl border border-[#dfe7e1] bg-[#17251f] p-4 font-mono text-[13px] leading-6 text-[#e6eee8] outline-none focus:border-[#6f9a86]"
+    />
 
-                    <ToolbarButton
-                      label="Link"
-                      active={editor?.isActive("link")}
-                      onClick={insertLink}
-                    />
+    <div className="mt-3 flex flex-wrap gap-2">
+      <button
+        type="button"
+        onClick={() => {
+          try {
+            editor?.commands.setContent(htmlSource, { emitUpdate: true });
+            setHtmlMode(false);
+            setSuccess("HTML changes applied to the visual editor.");
+            setError("");
+          } catch {
+            setError("Could not apply this HTML. Please check the markup.");
+          }
+        }}
+        className="rounded-lg bg-[#3f6b5a] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315544]"
+      >
+        Apply Changes
+      </button>
 
-                    <ToolbarButton
-                      label="Undo"
-                      onClick={() =>
-                        editor?.chain().focus().undo().run()
-                      }
-                    />
-
-                    <ToolbarButton
-                      label="Redo"
-                      onClick={() =>
-                        editor?.chain().focus().redo().run()
-                      }
-                    />
-                  </div>
-
-                  <EditorContent editor={editor} />
+      <button
+        type="button"
+        onClick={() => {
+          setHtmlSource(editor?.getHTML() ?? "");
+          setHtmlMode(false);
+          setError("");
+        }}
+        className="rounded-lg border border-[#dfe7e1] bg-white px-4 py-2.5 text-sm font-semibold text-[#52665a] hover:bg-[#f3f6ef]"
+      >
+        Cancel
+      </button>
+    </div>
+  </div>
+) : (
+  <EditorContent editor={editor} />
+)}
                 </div>
 
                 <p className="mt-3 text-xs text-[#939c91]">
@@ -783,16 +1015,14 @@ export default function NewPostPage() {
                 {!imagePreview && !featuredImage.url ? (
                   <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#d9e2d5] bg-[#fafbf8] px-5 py-12 text-center transition hover:border-[#8ca58b] hover:bg-[#f3f6ef]">
                     <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#eaf0e5] text-2xl text-[#638269]">
-                      â†‘
+                      ↑
                     </div>
 
                     <span className="font-semibold text-[#415943]">
                       Upload featured image
                     </span>
 
-                    <span className="mt-2 text-xs text-[#929b8f]">
-                      JPG, PNG or WebP Â· Maximum 5 MB
-                    </span>
+                    
 
                     <input
                       type="file"
@@ -807,7 +1037,7 @@ export default function NewPostPage() {
                     <NextImage
                       src={imagePreview || featuredImage.url} width={1200} height={800} unoptimized
                       alt={featuredImage.altText || "Featured image preview"}
-                      className="max-h-[320px] w-full bg-[#f4f5f0] object-cover"
+                      className="block h-auto max-h-[320px] w-full bg-[#f4f5f0] object-contain"
                     />
 
                     <div className="flex flex-wrap items-center justify-between gap-3 p-3">
@@ -962,6 +1192,91 @@ export default function NewPostPage() {
 
             <aside className="space-y-6">
 
+              {/* Author Profile */}
+
+              <section className={cardClass}>
+                <h2 className="mb-2 font-serif text-xl font-bold text-[#354b39]">
+                  Author Profile
+                </h2>
+                <p className="mb-4 text-xs leading-5 text-[#899487]">
+                  Add the author details that readers will see on this article.
+                </p>
+
+                <div className="space-y-4">
+                  <div>
+                    <FieldLabel>Author Name</FieldLabel>
+                    <AuthorSelector
+                      value={selectedAuthorId}
+                      onSelect={(author) => {
+                        setSelectedAuthorId(author?.id || "");
+                        setAuthorName(author?.name || "");
+                        setAuthorBio(author?.bio || "");
+                        setAuthorImage(author?.image || "");
+                        setSelectedAuthorEmail(author?.email || "");
+                        setSelectedAuthorSlug(author?.slug || "");
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <FieldLabel>Author Biography</FieldLabel>
+                    <textarea
+                      value={authorBio}
+                      onChange={(event) => setAuthorBio(event.target.value)}
+                      maxLength={500}
+                      rows={4}
+                      placeholder="Write a short author introduction..."
+                      className={`${inputClass} resize-y`}
+                    />
+                    <p className="mt-1 text-right text-xs text-[#9aa398]">
+                      {authorBio.length}/500
+                    </p>
+                  </div>
+
+                  <div>
+                    <FieldLabel>Author Profile Photo</FieldLabel>
+
+                    {authorImage && (
+                      <div className="mb-3 flex items-center gap-3">
+                        <NextImage
+                          src={authorImage}
+                          alt="Author profile preview"
+                          width={72}
+                          height={72}
+                          unoptimized
+                          className="h-[72px] w-[72px] rounded-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setAuthorImage("")}
+                          className="text-xs font-semibold text-red-600 hover:underline"
+                        >
+                          Remove photo
+                        </button>
+                      </div>
+                    )}
+
+                    <label className="flex cursor-pointer items-center justify-center rounded-xl border border-dashed border-[#cfdacb] bg-[#fafbf8] px-4 py-4 text-center text-sm font-semibold text-[#526b54] hover:bg-[#f1f5ee]">
+                      {authorImageUploading
+                        ? "Uploading photo..."
+                        : authorImage
+                          ? "Replace author photo"
+                          : "Upload author photo"}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleAuthorImageUpload}
+                        disabled={authorImageUploading}
+                        className="hidden"
+                      />
+                    </label>
+                    <p className="mt-2 text-xs text-[#929b8f]">
+                      JPG, PNG or WebP · Maximum 5 MB
+                    </p>
+                  </div>
+                </div>
+              </section>
+
               {/* Publishing */}
 
               <section className={cardClass}>
@@ -983,7 +1298,8 @@ export default function NewPostPage() {
                 </div>
 
                 <div className="space-y-3">
-                  <button
+                  {role !== "author" && (
+<button
                     type="button"
                     disabled={saving || imageUploading}
                     onClick={() => void saveArticle("draft")}
@@ -991,13 +1307,14 @@ export default function NewPostPage() {
                   >
                     {saving ? "Saving..." : "Save as Draft"}
                   </button>
+)}
 
                   <button
                     type="submit"
                     disabled={saving || imageUploading}
                     className="w-full rounded-xl bg-[#496b50] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#38583f] disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {saving ? "Publishing..." : "Publish Article"}
+                    {saving ? (role === "author" ? "Submitting..." : "Publishing...") : (role === "author" ? "Submit for Review" : "Publish Article")}
                   </button>
                 </div>
 
@@ -1034,7 +1351,7 @@ export default function NewPostPage() {
                       key={category.id}
                       value={category.id}
                     >
-                      {category.name}
+                      {category.name}{category.status === "hidden" ? " (Hidden)" : ""}
                     </option>
                   ))}
                 </select>
@@ -1103,7 +1420,7 @@ export default function NewPostPage() {
                         aria-label={`Remove ${tag}`}
                         className="font-bold text-[#8d998b] hover:text-red-600"
                       >
-                        Ã—
+                        ×
                       </button>
                     </span>
                   ))}
@@ -1239,4 +1556,12 @@ export default function NewPostPage() {
     </main>
   );
 }
+
+
+
+
+
+
+
+
 

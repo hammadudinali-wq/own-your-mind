@@ -615,7 +615,7 @@ export default function FreebiesAdminPage() {
                 <div className="rounded-3xl border border-[#e4eae2] bg-white p-5">
                   <div className="mb-4">
                     <h3 className="font-serif text-lg font-bold text-[#294638]">Cover Image</h3>
-                    <p className="mt-1 text-xs text-[#89968d]">JPG, PNG or WebP · Maximum 5 MB</p>
+                    
                   </div>
 
                   {form.coverImageUrl ? (
@@ -638,9 +638,9 @@ export default function FreebiesAdminPage() {
                     >
                       <span className="text-3xl text-[#6e9078]">↑</span>
                       <span className="mt-2 text-sm font-bold text-[#42634f]">
-                        {uploadingCover ? "Uploading cover..." : "Choose cover image"}
+                        {uploadingCover ? "Uploading cover..." : "Upload featured image"}
                       </span>
-                      <span className="mt-1 text-xs text-[#9aa49d]">Select an image from your computer</span>
+                      
                     </button>
                   )}
 
@@ -743,5 +743,7 @@ export default function FreebiesAdminPage() {
     </div>
   );
 }
+
+
 
 

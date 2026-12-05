@@ -1,5 +1,6 @@
-
 "use client";
+import WebsiteHeading from "@/components/site/WebsiteHeading";
+import SiteHeader from "@/components/site/SiteHeader";
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -83,51 +84,8 @@ const [errorMessage, setErrorMessage] = useState("");
   }
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#f7f5ef] text-[#22312c]">
-      {/* Navigation */}
-      <header className="relative z-10 border-b border-[#e5e7df] bg-[#f7f5ef]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-10">
-          <Link href="/" className="group flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#16322a] text-xl font-semibold text-[#e8b88a] shadow-lg shadow-[#16322a]/10 transition-all duration-300 group-hover:-rotate-6 group-hover:scale-105">
-              O
-            </div>
-
-            <div>
-              <p className="font-serif text-xl font-semibold tracking-wide text-[#16322a]">
-                OWN YOUR MIND
-              </p>
-              <p className="mt-0.5 text-[9px] font-semibold tracking-[0.28em] text-[#8a948d]">
-                READ · REFLECT · GROW
-              </p>
-            </div>
-          </Link>
-
-          <nav className="hidden items-center gap-8 text-sm font-medium text-[#5d6d66] md:flex">
-            <Link href="/" className="transition-colors hover:text-[#b9825a]">
-              Home
-            </Link>
-            <Link href="/blogs" className="transition-colors hover:text-[#b9825a]">
-              Blogs
-            </Link>
-            <Link href="/about" className="transition-colors hover:text-[#b9825a]">
-              About
-            </Link>
-            <Link
-              href="/contact"
-              className="relative font-semibold text-[#3f6b5a] after:absolute after:-bottom-2 after:left-0 after:h-[2px] after:w-full after:rounded-full after:bg-[#b9825a]"
-            >
-              Contact
-            </Link>
-          </nav>
-
-          <Link
-            href="/blogs"
-            className="rounded-full bg-[#16322a] px-5 py-3 text-xs font-semibold tracking-wide text-white shadow-md shadow-[#16322a]/10 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#2c5646] hover:shadow-lg"
-          >
-            Explore Articles
-          </Link>
-        </div>
-      </header>
+    <main className="min-h-screen overflow-x-clip bg-[#f7f5ef] text-[#22312c]">
+      <SiteHeader active="contact" />
 
       {/* Hero */}
       <section className="relative px-6 pb-16 pt-20 lg:px-10 lg:pb-24 lg:pt-28">
@@ -141,26 +99,7 @@ const [errorMessage, setErrorMessage] = useState("");
               WE WOULD LOVE TO HEAR FROM YOU
             </div>
 
-            <h1 className="font-serif text-5xl font-medium leading-[1.12] tracking-tight text-[#16322a] sm:text-6xl lg:text-7xl">
-              Every thought
-              <br />
-              <span className="relative inline-block italic text-[#9b7656]">
-                deserves a voice.
-                <svg
-                  className="absolute -bottom-3 left-0 w-full"
-                  viewBox="0 0 340 14"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M3 10C83 1 224 1 337 8"
-                    stroke="#b9825a"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </span>
-            </h1>
+            <WebsiteHeading id="contact-title" fallback="Every thought deserves a voice." as="h1" className="font-serif text-5xl font-medium leading-[1.12] tracking-tight text-[#16322a] sm:text-6xl lg:text-7xl" />
 
             <p className="mx-auto mt-9 max-w-xl text-base leading-8 text-[#718078] sm:text-lg">
               Have a question, an idea, or something on your mind? We are
@@ -191,11 +130,7 @@ const [errorMessage, setErrorMessage] = useState("");
                 GET IN TOUCH
               </p>
 
-              <h2 className="mt-6 font-serif text-4xl leading-tight sm:text-5xl">
-                Let&apos;s start a
-                <br />
-                conversation.
-              </h2>
+              <WebsiteHeading id="contact-conversation" fallback="Let's start a conversation." as="h2" className="mt-6 font-serif text-4xl leading-tight sm:text-5xl" />
 
               <p className="mt-6 max-w-sm text-sm leading-7 text-[#c0cec5]">
                 Whether it&apos;s feedback, collaboration, or simply saying
@@ -205,7 +140,7 @@ const [errorMessage, setErrorMessage] = useState("");
               <div className="my-10 h-px w-full bg-white/15" />
 
               <div className="mt-12 rounded-2xl border border-white/10 bg-white/[0.06] p-5 transition-colors duration-300 hover:bg-white/[0.09]">
-                <p className="font-serif text-xl italic text-[#e8b88a]">
+                <p className="font-serif text-xl italic text-[#F4B183]">
                   &ldquo;A little conversation can open a new perspective.&rdquo;
                 </p>
                 <p className="mt-3 text-[10px] font-semibold tracking-[0.2em] text-[#aebeb4]">
@@ -223,9 +158,7 @@ const [errorMessage, setErrorMessage] = useState("");
               <p className="text-[10px] font-bold tracking-[0.25em] text-[#a47b59]">
                 SEND A MESSAGE
               </p>
-              <h2 className="mt-3 font-serif text-3xl font-medium text-[#16322a] sm:text-4xl">
-                Write to us
-              </h2>
+              <WebsiteHeading id="contact-write" fallback="Write to us" as="h2" className="mt-3 font-serif text-3xl font-medium text-[#16322a] sm:text-4xl" />
               <p className="mt-3 text-sm leading-7 text-[#87928b]">
                 Fill in the details below. We&apos;ll be glad to hear from you.
               </p>
@@ -316,7 +249,7 @@ const [errorMessage, setErrorMessage] = useState("");
                   className="flex items-start gap-3 rounded-2xl border border-[#cfe2d2] bg-[#edf6ed] p-4 text-sm leading-6 text-[#3f6b5a]"
                 >
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#d8ead9] font-bold">
-                    ✓
+                    
                   </span>
                   <span>
                     Your message has been sent successfully! Thank you for
@@ -349,7 +282,7 @@ const [errorMessage, setErrorMessage] = useState("");
                   <>
                     Send Message
                     <span className="text-lg transition-transform duration-300 group-hover:translate-x-1">
-                      →
+                      
                     </span>
                   </>
                 )}
@@ -362,24 +295,11 @@ const [errorMessage, setErrorMessage] = useState("");
           </div>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="border-t border-[#e5e7df] bg-[#f1f2eb] px-6 py-8 lg:px-10">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
-          <p className="font-serif text-lg font-semibold tracking-wide text-[#16322a]">
-            OWN YOUR MIND
-          </p>
-          <p className="text-xs text-[#87928b]">
-            © 2026 OWN YOUR MIND. All rights reserved.
-          </p>
-          <Link
-            href="/"
-            className="text-xs font-semibold text-[#557565] transition-colors hover:text-[#b9825a]"
-          >
-            Back to Home ↑
-          </Link>
-        </div>
-      </footer>
     </main>
   );
 }
+
+
+
+
+

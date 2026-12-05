@@ -1,4 +1,5 @@
-﻿import { adminDb } from "@/lib/firebase-admin";
+import { adminDb } from "@/lib/firebase-admin";
+import { cacheLife, cacheTag } from "next/cache";
 import type { DocumentData } from "firebase-admin/firestore";
 
 export type PublicFreebie = {
@@ -32,6 +33,9 @@ function toPublicFreebie(id: string, data: DocumentData): PublicFreebie {
 }
 
 export async function getPublishedFreebies(): Promise<PublicFreebie[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("public-freebies");
   const snapshot = await adminDb.collection("freebies")
     .where("status", "==", "published")
     .get();

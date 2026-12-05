@@ -1,4 +1,5 @@
-﻿"use client";
+"use client";
+import AuthorSelector from "@/components/blog/AuthorSelector";
 
 import { useCallback, useEffect, useState, type ChangeEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -9,6 +10,8 @@ import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import Underline from "@tiptap/extension-underline";
+import { TableKit } from "@tiptap/extension-table";
+import { handleTablePaste } from "@/lib/tiptap-table-paste";
 
 type Category = {
   id: string;
@@ -23,6 +26,7 @@ type FeaturedImage = {
 };
 
 type Post = {
+  author?: { name?: string; bio?: string; image?: string } | null;
   id: string;
   title: string;
   slug: string;
@@ -35,7 +39,7 @@ type Post = {
   tags: string[];
   seoTitle: string;
   seoDescription: string;
-  status: "draft" | "published";
+  status: "draft" | "pending" | "published";
 };
 
 const inputClass =
@@ -69,6 +73,13 @@ export default function EditPostPage() {
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [excerpt, setExcerpt] = useState("");
+  const [authorName, setAuthorName] = useState("");
+  const [selectedAuthorId, setSelectedAuthorId] = useState("");
+  const [selectedAuthorEmail, setSelectedAuthorEmail] = useState("");
+  const [selectedAuthorSlug, setSelectedAuthorSlug] = useState("");
+  const [authorBio, setAuthorBio] = useState("");
+  const [authorImage, setAuthorImage] = useState("");
+  const [authorImageUploading, setAuthorImageUploading] = useState(false);
   const [categoryId, setCategoryId] = useState("");
   const [categories, setCategories] = useState<Category[]>([]);
   const [featuredImage, setFeaturedImage] = useState<FeaturedImage>({
@@ -80,7 +91,23 @@ export default function EditPostPage() {
   const [tagInput, setTagInput] = useState("");
   const [seoTitle, setSeoTitle] = useState("");
   const [seoDescription, setSeoDescription] = useState("");
-  const [status, setStatus] = useState<"draft" | "published">("draft");
+  const [status, setStatus] = useState<"draft" | "pending" | "published">("draft");
+  const [role, setRole] = useState<"administrator" | "editor" | "author">("author");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/verify", { credentials: "include" })
+      .then((response) => response.json())
+      .then((data) => {
+        if (active && data?.authenticated && data?.admin?.role) {
+          setRole(data.admin.role);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -92,6 +119,7 @@ export default function EditPostPage() {
     immediatelyRender: false,
     extensions: [
       StarterKit,
+      TableKit.configure({ table: { resizable: true } }),
       Underline,
       Link.configure({
         openOnClick: false,
@@ -115,6 +143,7 @@ export default function EditPostPage() {
         class:
           "min-h-[380px] px-5 py-5 text-[15px] leading-8 text-[#48584b] outline-none",
       },
+      handlePaste: handleTablePaste,
     },
   });
 
@@ -142,6 +171,9 @@ export default function EditPostPage() {
       setTitle(post.title || "");
       setSlug(post.slug || "");
       setExcerpt(post.excerpt || "");
+      setAuthorName(post.author?.name ?? "");
+      setAuthorBio(post.author?.bio ?? "");
+      setAuthorImage(post.author?.image ?? "");
       setCategoryId(post.categoryId || "");
       setFeaturedImage({
         url: post.featuredImage?.url || "",
@@ -151,7 +183,7 @@ export default function EditPostPage() {
       setTags(Array.isArray(post.tags) ? post.tags : []);
       setSeoTitle(post.seoTitle || "");
       setSeoDescription(post.seoDescription || "");
-      setStatus(post.status === "published" ? "published" : "draft");
+      setStatus(post.status === "published" ? "published" : post.status === "pending" ? "pending" : "draft");
 
       if (editor) {
         editor.commands.setContent(
@@ -297,6 +329,92 @@ export default function EditPostPage() {
     }
   }
 
+  async function handleAuthorImageUpload(event: ChangeEvent<HTMLInputElement>) {
+
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+
+      setError("Choose a JPG, PNG or WebP photo up to 5 MB.");
+
+      event.target.value = "";
+
+      return;
+
+    }
+
+
+    const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+
+    const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
+
+
+    if (!cloudName || !uploadPreset) {
+
+      setError("Cloudinary upload is not configured.");
+
+      return;
+
+    }
+
+
+    setAuthorImageUploading(true);
+
+    setError("");
+
+
+    try {
+
+      const formData = new FormData();
+
+      formData.append("file", file);
+
+      formData.append("upload_preset", uploadPreset);
+
+      formData.append("folder", "own-your-mind/authors");
+
+
+      const response = await fetch(
+
+        `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+
+        { method: "POST", body: formData }
+
+      );
+
+
+      const result = await response.json();
+
+
+      if (!response.ok || typeof result.secure_url !== "string") {
+
+        throw new Error(result.error?.message || "Author photo upload failed.");
+
+      }
+
+
+      setAuthorImage(result.secure_url);
+
+      setSuccess("Author photo uploaded.");
+
+    } catch (error) {
+
+      setError(error instanceof Error ? error.message : "Author photo upload failed.");
+
+    } finally {
+
+      setAuthorImageUploading(false);
+
+      event.target.value = "";
+
+    }
+
+  }
+
+
   async function saveArticle() {
     setError("");
     setSuccess("");
@@ -338,10 +456,18 @@ export default function EditPostPage() {
           category: selectedCategory?.name || "",
           categorySlug: selectedCategory?.slug || "",
           featuredImage: featuredImage.url ? featuredImage : null,
+          author: {
+            id: selectedAuthorId,
+            name: authorName.trim(),
+            email: selectedAuthorEmail,
+            slug: selectedAuthorSlug,
+            bio: authorBio.trim(),
+            image: authorImage,
+          },
           tags,
           seoTitle: seoTitle.trim(),
           seoDescription: seoDescription.trim(),
-          status,
+          status: role === "author" ? "pending" : status,
         }),
       });
 
@@ -351,7 +477,7 @@ export default function EditPostPage() {
         throw new Error(data.error || "Could not update the article.");
       }
 
-      setSuccess("Article updated successfully.");
+      setSuccess(role === "author" ? "Changes submitted for review successfully." : "Article updated successfully.");
 
       router.push("/admin/dashboard/posts");
       router.refresh();
@@ -590,22 +716,93 @@ export default function EditPostPage() {
           </div>
 
           <aside className="space-y-6">
+
+            <section className={cardClass}>
+
+              <h2 className="mb-4 font-serif text-xl font-bold text-[#354b39]">Author Profile</h2>
+
+              <div className="space-y-4">
+
+                <div>
+
+                  <FieldLabel>Author Name</FieldLabel>
+
+                  <AuthorSelector
+                      value={selectedAuthorId}
+                      onSelect={(author) => {
+                        setSelectedAuthorId(author?.id || "");
+                        setAuthorName(author?.name || "");
+                        setAuthorBio(author?.bio || "");
+                        setAuthorImage(author?.image || "");
+                        setSelectedAuthorEmail(author?.email || "");
+                        setSelectedAuthorSlug(author?.slug || "");
+                      }}
+                    />
+
+                </div>
+
+                <div>
+
+                  <FieldLabel>Author Bio</FieldLabel>
+
+                  <textarea value={authorBio} onChange={(event) => setAuthorBio(event.target.value)} maxLength={500} rows={4} placeholder="Write a short author biography" className={inputClass} />
+
+                  <p className="mt-1 text-right text-xs text-[#859181]">{authorBio.length}/500</p>
+
+                </div>
+
+                <div>
+
+                  <FieldLabel>Author Photo</FieldLabel>
+
+                  {authorImage ? (
+
+                    <div className="mb-3 flex items-center gap-3">
+
+                      <img src={authorImage} alt="Author preview" className="h-16 w-16 rounded-full object-cover" />
+
+                      <button type="button" onClick={() => setAuthorImage("")} className="text-sm font-medium text-red-600">Remove photo</button>
+
+                    </div>
+
+                  ) : null}
+
+                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAuthorImageUpload} disabled={authorImageUploading} className="w-full text-sm" />
+
+                  <p className="mt-2 text-xs text-[#859181]">JPG, PNG or WebP. Maximum 5 MB.</p>
+
+                  {authorImageUploading ? <p className="mt-2 text-xs text-[#3f6b5a]">Uploading author photo...</p> : null}
+
+                </div>
+
+              </div>
+
+            </section>
             <section className={cardClass}>
               <h2 className="mb-4 font-serif text-xl font-bold text-[#354b39]">
                 Publish Settings
               </h2>
 
-              <FieldLabel>Article Status</FieldLabel>
-              <select
-                value={status}
-                onChange={(event) =>
-                  setStatus(event.target.value as "draft" | "published")
-                }
-                className={inputClass}
-              >
-                <option value="draft">Draft</option>
-                <option value="published">Published</option>
-              </select>
+              {role !== "author" ? (
+  <>
+    <FieldLabel>Article Status</FieldLabel>
+    <select
+      value={status}
+      onChange={(event) =>
+        setStatus(event.target.value as "draft" | "pending" | "published")
+      }
+      className={inputClass}
+    >
+      <option value="draft">Draft</option>
+      <option value="pending">Pending Review</option>
+      <option value="published">Published</option>
+    </select>
+  </>
+) : (
+  <p className="rounded-xl bg-[#f1f5ee] p-3 text-sm text-[#526b54]">
+    Your changes will be submitted for review.
+  </p>
+)}
 
               <button
                 type="button"
@@ -613,7 +810,7 @@ export default function EditPostPage() {
                 disabled={saving || imageUploading}
                 className="mt-5 w-full rounded-xl bg-[#496b50] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#38583f] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {saving ? "Saving Changes..." : "Save Changes"}
+                {saving ? (role === "author" ? "Submitting..." : "Saving Changes...") : (role === "author" ? "Submit for Review" : "Save Changes")}
               </button>
 
               <p className="mt-3 text-center text-xs text-[#929b8e]">
@@ -686,7 +883,7 @@ export default function EditPostPage() {
                       aria-label={`Remove ${tag}`}
                       className="text-[#9b6655]"
                     >
-                      ×
+                    ×
                     </button>
                   </span>
                 ))}
@@ -727,4 +924,12 @@ export default function EditPostPage() {
     </main>
   );
 }
+
+
+
+
+
+
+
+
 

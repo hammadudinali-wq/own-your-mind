@@ -445,7 +445,7 @@ export default function WebinarsAdminPage() {
                   )}
 
                   <label className="cursor-pointer rounded-xl border border-dashed border-[#9baa99] px-5 py-4 text-sm font-medium text-[#48634d] transition hover:bg-[#f4f7f1]">
-                    {uploading ? "Uploading..." : "Choose thumbnail"}
+                    {uploading ? "Uploading..." : "Upload featured image"}
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
@@ -566,7 +566,7 @@ export default function WebinarsAdminPage() {
                       className={`rounded-full px-3 py-1 text-xs font-semibold ${
                         webinar.status === "published"
                           ? "bg-green-50 text-green-700"
-                          : "bg-amber-50 text-amber-700"
+                          : "bg-amber-50 text-[#F4B183]"
                       }`}
                     >
                       {webinar.status}
@@ -614,3 +614,6 @@ export default function WebinarsAdminPage() {
     </div>
   );
 }
+
+
+

@@ -1,11 +1,10 @@
-
+﻿
 "use client";
-
+import WebsiteHeading from "@/components/site/WebsiteHeading";
 import { memo, useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
-import HomeNewsletterSubscribe from "@/components/sections/HomeNewsletterSubscribe";
-import HomePersonalStories from "@/components/sections/HomePersonalStories";
+import AdSlot from "@/components/ads/AdSlot";
 
 /* ---------- COLOR THEME ---------- */
 const THEME = {
@@ -53,21 +52,6 @@ type PostsApiResponse = {
   message?: string;
 };
 
-type ApiQuiz = {
-  id: string;
-  title: string;
-  slug: string;
-  description: string;
-  category: string;
-  estimatedMinutes: number;
-};
-
-type QuizzesApiResponse = {
-  success: boolean;
-  quizzes?: ApiQuiz[];
-  message?: string;
-};
-
 type ApiFreebie = {
   id: string;
   title: string;
@@ -94,12 +78,13 @@ function formatFreebieSize(bytes: number): string {
 }
 /* ---------- DATA ---------- */
 const navLinks = [
-  { label: "Home", href: "/" },
-  { label: "Blogs", href: "/blogs" },
-  { label: "Personal Stories", href: "/personal-stories" },
-  { label: "Freebies", href: "/freebies" },
-  { label: "Quiz", href: "#quizzes" },
-  { label: "Podcast", href: "#podcasts" },
+  { label: "Anxiety", href: "/categories/anxiety" },
+  { label: "Symptoms", href: "/categories/symptoms" },
+  { label: "Treatments", href: "/categories/treatments" },
+  { label: "Therapy", href: "/categories/therapy" },
+  { label: "About Us", href: "/about" },
+  { label: "Contact Us", href: "/contact" },
+
 ];
 
 const moods = ["Anxiety", "Stress", "Activities", "Depression", "Mood Swings"];
@@ -146,6 +131,10 @@ const socials = [
   {
     label: "LinkedIn",
     path: "M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9.5h4V21H3zM9.5 9.5h3.8v1.6h.1c.5-1 1.8-2 3.7-2 4 0 4.7 2.6 4.7 6V21h-4v-5.1c0-1.2 0-2.8-1.7-2.8s-2 1.3-2 2.7V21h-4z",
+  },
+  {
+    label: "Pinterest",
+    path: "M12 2a10 10 0 0 0-3.6 19.3c-.1-.8-.2-2 0-2.9l1.3-5.5s-.3-.6-.3-1.5c0-1.4.8-2.5 1.8-2.5.8 0 1.2.6 1.2 1.4 0 .9-.6 2.2-.9 3.4-.3 1 .5 1.8 1.5 1.8 1.8 0 3.2-1.9 3.2-4.7 0-2.5-1.8-4.2-4.3-4.2-2.9 0-4.6 2.2-4.6 4.5 0 .9.3 1.9.8 2.4.1.1.1.2.1.4l-.3 1.1c0 .2-.2.3-.4.2-1.3-.6-2.1-2.4-2.1-3.9 0-3.2 2.3-6.1 6.7-6.1 3.5 0 6.2 2.5 6.2 5.8 0 3.5-2.2 6.4-5.2 6.4-1 0-2-.5-2.3-1.1l-.6 2.4c-.2.9-.8 2-1.2 2.7A10 10 0 1 0 12 2z",
   },
 ];
 
@@ -218,6 +207,7 @@ function Cover({
   className = "",
   imageUrl,
   imageAlt = "",
+  imageFit = "cover",
 }: {
   src: string;
   idx: number;
@@ -225,13 +215,14 @@ function Cover({
   className?: string;
   imageUrl?: string;
   imageAlt?: string;
+  imageFit?: "cover" | "contain";
 }) {
   const [a, b] = covers[idx % covers.length];
 
   return (
     <div
       className={`relative overflow-hidden ${className}`}
-      style={{ background: `linear-gradient(135deg, ${a}, ${b})` }}
+      style={{ background: imageFit === "contain" ? "#E9F0EA" : `linear-gradient(135deg, ${a}, ${b})` }}
     >
       {imageUrl || src ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -239,11 +230,11 @@ function Cover({
           src={imageUrl || `/images/${src}.jpg`}
           alt={imageAlt}
           loading="lazy"
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+          className={`absolute inset-0 h-full w-full ${imageFit === "contain" ? "object-contain" : "object-cover transition-transform duration-700 group-hover:scale-105"}`}
         />
       ) : null}
 
-      <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
+      {imageFit !== "contain" && <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />}
 
       {tag && (
         <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#3f6b5a] shadow-sm backdrop-blur-sm">
@@ -310,25 +301,42 @@ function SectionTitle({
   title: string;
   sub?: string;
 }) {
+  const headingIds: Record<string, string> = {
+    "Podcasts & Webinars": "home-podcasts",
+    "Tools to Support Your Growth": "home-freebies",
+    "We Are Here For You": "home-support",
+    "Therapy Resources": "home-therapy",
+  };
+
+  const headingId = headingIds[title];
+
   return (
     <div className="mx-auto mb-12 max-w-[780px] text-center">
       <span className="inline-block rounded-full border border-[#6f9a86]/40 bg-white px-4 py-1.5 text-[12px] font-bold uppercase tracking-[0.2em] text-[var(--sage-dark)]">
         {eyebrow}
       </span>
-      <h2 className="mt-5 font-serif text-[40px] font-bold leading-[1.15] text-[var(--forest)] md:text-[46px]">
-        {title}
-      </h2>
+      {headingId ? (
+        <WebsiteHeading
+          id={headingId}
+          fallback={title}
+          as="h2"
+          className="mt-5 font-serif text-[40px] font-bold leading-[1.15] text-[var(--forest)] md:text-[46px]"
+        />
+      ) : (
+        <h2 className="mt-5 font-serif text-[40px] font-bold leading-[1.15] text-[var(--forest)] md:text-[46px]">
+          {title}
+        </h2>
+      )}
       <div className="mx-auto mt-5 h-1 w-14 rounded-full bg-[var(--gold)]" />
       {sub && <p className="mt-5 text-[17px] leading-relaxed text-[var(--muted)]">{sub}</p>}
     </div>
   );
 }
-
 function PostCard({ post, idx }: { post: Post; idx: number }) {
   const href = post.href || "#";
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-[28px] border border-[var(--line)] bg-white shadow-[0_14px_34px_-18px_rgba(31,61,52,0.28)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_54px_-20px_rgba(31,61,52,0.4)]">
+    <article className="group flex h-full flex-col overflow-hidden rounded-[20px] border border-[var(--line)] bg-white shadow-[0_10px_28px_-18px_rgba(31,61,52,0.25)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_38px_-18px_rgba(31,61,52,0.35)]">
       <Link href={href} className="block">
         <Cover
           src={post.image}
@@ -337,67 +345,31 @@ function PostCard({ post, idx }: { post: Post; idx: number }) {
           tag={post.tag}
           idx={idx}
           className="aspect-[16/10] w-full"
+          imageFit="contain"
         />
       </Link>
 
-      <div className="flex flex-1 flex-col p-6">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+      <div className="flex flex-1 flex-col p-3">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
           {post.date}
         </p>
 
-        <h3 className="mt-3 font-serif text-[22px] font-bold leading-snug text-[var(--forest)]">
+        <h3 className="mt-1.5 font-serif text-[16px] font-bold leading-snug text-[var(--forest)]">
           <Link href={href}>
             <TitleU>{post.title}</TitleU>
           </Link>
         </h3>
 
-        <ReadLink href={href} />
-      </div>
-    </article>
-  );
-}
-
-function FeaturedCard({ post }: { post: Post }) {
-  const href = post.href || "#";
-
-  return (
-    <article className="group grid overflow-hidden rounded-[32px] border border-[var(--line)] bg-white shadow-[0_22px_50px_-24px_rgba(31,61,52,0.35)] transition-shadow duration-300 hover:shadow-[0_32px_64px_-24px_rgba(31,61,52,0.45)] lg:grid-cols-[1.15fr_1fr]">
-      <Link href={href} className="block h-full">
-        <Cover
-          src={post.image}
-          imageUrl={post.imageUrl}
-          imageAlt={post.imageAlt}
-          tag="Featured"
-          idx={0}
-          className="h-full min-h-[300px] w-full"
-        />
-      </Link>
-
-      <div className="flex flex-col justify-center p-8 md:p-12">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
-          {post.tag} <span className="mx-2">ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢</span> {post.date}
-        </p>
-
-        <h3 className="mt-4 font-serif text-[34px] font-bold leading-[1.15] text-[var(--forest)] md:text-[40px]">
-          <Link href={href}>
-            <TitleU>{post.title}</TitleU>
-          </Link>
-        </h3>
-
-        {post.excerpt && (
-          <p className="mt-4 text-[16px] leading-relaxed text-[var(--muted)]">
-            {post.excerpt}
-          </p>
-        )}
-
-        <div className="mt-2 flex">
+        <div className="mt-auto pt-3">
           <ReadLink href={href} />
         </div>
       </div>
     </article>
   );
 }
-
+function FeaturedCard({ post }: { post: Post }) {
+  return <PostCard post={post} idx={0} />;
+}
 function AdTag({ dark = true }: { dark?: boolean }) {
   return (
     <span
@@ -416,50 +388,7 @@ function AdTag({ dark = true }: { dark?: boolean }) {
 function AdWide() {
   return (
     <section className="px-4 pb-24">
-      <div className="relative mx-auto min-h-[300px] max-w-[1240px] overflow-hidden rounded-[32px] bg-[#1f3d34] shadow-[0_34px_70px_-34px_rgba(31,61,52,0.7)]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/ad-1.jpg"
-          alt=""
-          loading="lazy"
-          className="absolute inset-0 h-full w-full object-cover md:left-[38%] md:w-[62%]"
-        />
-
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(90deg, #1f3d34 0%, #1f3d34 38%, rgba(31,61,52,0.85) 52%, rgba(31,61,52,0) 100%)",
-          }}
-        />
-
-        <div className="absolute inset-0 bg-[#1f3d34]/70 md:hidden" />
-
-        <div className="absolute right-5 top-4 z-10">
-          <AdTag />
-        </div>
-
-        <div className="relative z-10 flex min-h-[300px] max-w-[620px] flex-col justify-center p-9 md:p-14">
-          <span className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-[0.22em] text-[#e8b88a]">
-            <LeafLogo />
-            MindEase
-          </span>
-
-          <h3 className="mt-4 font-serif text-[34px] font-bold leading-[1.12] text-white md:text-[42px]">
-            Talk to a licensed therapist, from the comfort of home.
-          </h3>
-
-          <p className="mt-4 max-w-[460px] text-[16px] leading-relaxed text-white/80">
-            Private video sessions that fit your schedule. Your first consultation is on us.
-          </p>
-
-          <div className="mt-7">
-            <Btn href="#" tone="light">
-              Start Free Consultation
-            </Btn>
-          </div>
-        </div>
-      </div>
+      <AdSlot placement="home-dark" />
     </section>
   );
 }
@@ -467,80 +396,15 @@ function AdWide() {
 function AdSlim() {
   return (
     <section className="px-4 pb-24">
-      <div className="mx-auto grid max-w-[1240px] items-center gap-6 rounded-[28px] border border-[var(--line)] bg-white p-4 shadow-[0_20px_44px_-26px_rgba(31,61,52,0.35)] md:grid-cols-[260px_1fr_auto] md:p-5">
-        <div className="relative h-[150px] overflow-hidden rounded-2xl">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/ad-2.jpg"
-            alt=""
-            loading="lazy"
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        </div>
-
-        <div>
-          <AdTag dark={false} />
-          <h3 className="mt-3 font-serif text-[26px] font-bold leading-snug text-[var(--forest)]">
-            SereneBox: a monthly self-care box, delivered to your door.
-          </h3>
-          <p className="mt-2 text-[15px] leading-relaxed text-[var(--muted)]">
-            Herbal teas, journals and small rituals picked by wellness experts.
-          </p>
-        </div>
-
-        <div className="md:pr-4">
-          <Btn href="#">Shop the Box</Btn>
-        </div>
-      </div>
+      <AdSlot placement="home-slim" />
     </section>
   );
 }
 
-function AdDark() {
+function HomeSidebarAd() {
   return (
     <section className="px-4 py-20">
-      <div className="relative mx-auto grid max-w-[1240px] overflow-hidden rounded-[32px] bg-gradient-to-br from-[#16322a] via-[#1f3d34] to-[#3f6b5a] shadow-[0_34px_70px_-34px_rgba(31,61,52,0.7)] md:grid-cols-2">
-        <div className="relative z-10 flex flex-col justify-center p-9 md:p-14">
-          <div className="flex items-center gap-3">
-            <span className="rounded-full bg-[#e8b88a] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#1f3d34]">
-              New
-            </span>
-            <AdTag />
-          </div>
-
-          <h3 className="mt-5 font-serif text-[34px] font-bold leading-[1.12] text-white md:text-[42px]">
-            Track your mood in sixty seconds.
-          </h3>
-
-          <p className="mt-4 max-w-[440px] text-[16px] leading-relaxed text-white/80">
-            Calmly is a simple mood journal that turns small daily check-ins into gentle insights.
-          </p>
-
-          <div className="mt-7">
-            <Btn href="#" tone="light">
-              Download Free
-            </Btn>
-          </div>
-        </div>
-
-        <div className="relative min-h-[260px]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/ad-3.jpg"
-            alt=""
-            loading="lazy"
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                "linear-gradient(90deg, rgba(31,61,52,0.95) 0%, rgba(31,61,52,0) 55%)",
-            }}
-          />
-        </div>
-      </div>
+      <AdSlot placement="home-dark" />
     </section>
   );
 }
@@ -553,76 +417,33 @@ const Header = memo(function Header() {
     <header className="sticky top-0 z-50 w-full border-b border-[#dfe7e1]/80 bg-[#fbfaf6]/95 shadow-[0_8px_30px_-22px_rgba(31,61,52,0.45)] backdrop-blur-xl">
       <div className="mx-auto flex min-h-[82px] max-w-[1380px] items-center justify-between gap-5 px-5 py-3 lg:px-10">
         <Link href="/" className="group flex shrink-0 items-center gap-3">
-          <span className="relative flex h-11 w-11 items-center justify-center rounded-full border border-[#b9825a]/40 bg-[#eaf2ec] text-[#3f6b5a] transition-all duration-300 group-hover:border-[#b9825a] group-hover:bg-[#f3e8db]">
-            <LeafLogo />
-          </span>
-
-          <span className="flex flex-col">
-            <span className="font-serif text-[19px] font-bold leading-tight tracking-[0.04em] text-[#1f3d34] sm:text-[21px]">
-              OWN YOUR MIND
-            </span>
-            <span className="mt-1 text-[9px] font-semibold uppercase tracking-[0.27em] text-[#829087]">
-              Calm Reads for Restless Minds
-            </span>
-          </span>
+          <img
+            src="/header-gemini-logo.jpeg"
+            alt="OWN YOUR MIND"
+            className="h-[58px] w-[58px] shrink-0 rounded-full object-cover"
+          />
+          <span className="brand-wordmark">OWN YOUR MIND</span>
         </Link>
 
-        <nav className="hidden items-center gap-1 lg:flex">
+        <nav className="hidden items-center gap-1.5 lg:flex">
           {navLinks.map((l) => (
             <Link
               key={l.label}
               href={l.href}
-              className="group relative rounded-full px-3.5 py-3 text-[13px] font-semibold tracking-[0.02em] text-[#40564b] transition-colors duration-300 hover:bg-[#eaf2ec] hover:text-[#1f3d34] xl:px-4 xl:text-[14px]"
+              className={
+                l.label === "Write for Us"
+                  ? "group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#b9825a] to-[#e8b88a] px-4 py-2.5 text-[13px] font-bold tracking-[0.01em] text-[#1f3d34] shadow-[0_5px_16px_-7px_rgba(185,130,90,0.65)] ring-1 ring-inset ring-white/40 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_9px_22px_-8px_rgba(185,130,90,0.8)] xl:px-5"
+                  : "group relative rounded-full border border-transparent px-3 py-2.5 text-[13px] font-semibold tracking-[0.01em] text-[#40564b] transition-all duration-300 hover:border-[#dfe7e1] hover:bg-white hover:text-[#1f3d34] hover:shadow-[0_5px_16px_-12px_rgba(31,61,52,0.45)] xl:px-3.5"
+              }
             >
               {l.label}
-              <span className="absolute bottom-1.5 left-1/2 h-[2px] w-0 -translate-x-1/2 rounded-full bg-gradient-to-r from-[#b9825a] to-[#e8b88a] transition-all duration-300 ease-out group-hover:w-1/2" />
+              {l.label === "Write for Us" ? (
+                <ArrowIcon size={14} />
+              ) : (
+                <span className="absolute bottom-1 left-1/2 h-[2px] w-0 -translate-x-1/2 rounded-full bg-gradient-to-r from-[#b9825a] to-[#e8b88a] transition-all duration-300 group-hover:w-1/2" />
+              )}
             </Link>
           ))}
-
-          <div className="group relative">
-            <button
-              type="button"
-              className="flex items-center gap-2 rounded-full px-4 py-3 text-[14px] font-semibold text-[#40564b] transition-colors hover:bg-[#eaf2ec] hover:text-[#1f3d34]"
-            >
-              More
-              <svg
-                className="transition-transform duration-300 group-hover:rotate-180"
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
-            </button>
-
-            <div className="invisible absolute right-0 top-full z-50 w-[190px] translate-y-2 rounded-2xl border border-[#dfe7e1] bg-[#fffefa] p-2 opacity-0 shadow-[0_20px_45px_-18px_rgba(31,61,52,0.3)] transition-all duration-200 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
-              <Link
-                href="/about"
-                className="block rounded-xl px-4 py-3 text-[14px] font-medium text-[#40564b] transition-colors hover:bg-[#eaf2ec] hover:text-[#1f3d34]"
-              >
-                About Us
-              </Link>
-              <Link
-                href="/contact"
-                className="block rounded-xl px-4 py-3 text-[14px] font-medium text-[#40564b] transition-colors hover:bg-[#eaf2ec] hover:text-[#1f3d34]"
-              >
-                Contact Us
-              </Link>
-            </div>
-          </div>
-
-          <Link
-            href="/write-a-story"
-            className="ml-3 inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-[#3f6b5a] to-[#1f3d34] px-5 py-3 text-[13px] font-bold text-white shadow-[0_10px_22px_-12px_rgba(31,61,52,0.8)] ring-1 ring-inset ring-white/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_15px_28px_-12px_rgba(31,61,52,0.65)]"
-          >
-            Write A Story
-            <ArrowIcon size={14} />
-          </Link>
         </nav>
 
         <button
@@ -650,17 +471,12 @@ const Header = memo(function Header() {
       {open && (
         <div className="border-t border-[#dfe7e1] bg-[#fbfaf6] px-5 pb-5 pt-3 shadow-lg lg:hidden">
           <nav className="mx-auto max-w-[1380px] space-y-1">
-            {[
-              ...navLinks,
-              { label: "About Us", href: "/about" },
-              { label: "Contact Us", href: "/contact" },
-              { label: "Write A Story", href: "/write-a-story" },
-            ].map((l) => (
+            {navLinks.map((l) => (
               <Link
                 key={l.label}
                 href={l.href}
                 onClick={() => setOpen(false)}
-                className="flex items-center justify-between rounded-xl px-4 py-3.5 text-[14px] font-semibold text-[#40564b] transition-all hover:bg-[#eaf2ec] hover:text-[#1f3d34]"
+                className={l.label === "Write for Us" ? "flex items-center justify-between rounded-full border border-[#e8b88a]/70 bg-gradient-to-r from-[#b9825a] to-[#e8b88a] px-4 py-3.5 text-[14px] font-bold text-[#1f3d34] shadow-sm transition-all hover:shadow-md" : l.label === "Contact Us" ? "flex items-center justify-between rounded-xl border border-[#dfe7e1] bg-white px-4 py-3.5 text-[14px] font-semibold text-[#1f3d34] transition-all hover:bg-[#eaf2ec]" : "flex items-center justify-between rounded-xl px-4 py-3.5 text-[14px] font-semibold text-[#40564b] transition-all hover:bg-white hover:text-[#1f3d34]"}
               >
                 {l.label}
                 <ArrowIcon size={14} />
@@ -676,14 +492,14 @@ const Header = memo(function Header() {
 /* ---------- HERO ---------- */
 function Hero() {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-[#16322a] via-[#3f6b5a] to-[#6f9a86] pb-40 pt-44 text-center text-white">
+    <section className="relative overflow-hidden bg-[#16322a] pb-40 pt-44 text-center text-white">
       <div
-        className="pointer-events-none absolute inset-0 opacity-60"
+        className="pointer-events-none absolute inset-0 bg-cover bg-center bg-no-repeat"
         style={{
-          backgroundImage: "radial-gradient(rgba(255,255,255,0.14) 1px, transparent 1px)",
-          backgroundSize: "28px 28px",
+          backgroundImage: "url('/images/hero-misty-lakeside.png')",
         }}
       />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#102c25]/65 via-[#16322a]/55 to-[#16322a]/75" />
 
       <div className="pointer-events-none absolute -left-24 top-16 h-80 w-80 rounded-full bg-white/10 blur-3xl" />
       <div className="pointer-events-none absolute -right-24 bottom-10 h-96 w-96 rounded-full bg-[#e8b88a]/20 blur-3xl" />
@@ -698,7 +514,7 @@ function Hero() {
           Just Breathe
           <br />
           And{" "}
-          <span className="bg-gradient-to-r from-[#f9ead9] to-[#e8b88a] bg-clip-text text-transparent">
+          <span className="text-[#A8D5B5]">
             Relax...
           </span>
         </h1>
@@ -707,26 +523,9 @@ function Hero() {
           Calm reads, honest stories and gentle tools for a lighter mind.
         </p>
 
-        <div className="mt-9 flex flex-wrap justify-center gap-4">
-          <Btn href="/blogs" tone="light">
-            Explore Blogs
-          </Btn>
-
-          <Link
-            href="#quizzes"
-            className="group inline-flex items-center gap-4 rounded-full border border-white/40 bg-white/10 py-2.5 pl-8 pr-2.5 text-[15px] font-semibold text-white backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/20"
-          >
-            Take a Quiz
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 transition-transform duration-300 group-hover:translate-x-0.5">
-              <ArrowIcon />
-            </span>
-          </Link>
-        </div>
 
         <div className="mx-auto mt-14 max-w-[820px] rounded-[28px] border border-white/20 bg-white/10 p-7 backdrop-blur-md">
-          <h2 className="font-serif text-[26px] font-bold md:text-[30px]">
-            How Are You Feeling Today?
-          </h2>
+          <WebsiteHeading id="home-feeling" fallback="How Are You Feeling Today?" as="h2" className="font-serif text-[26px] font-bold md:text-[30px]" />
 
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             {moods.map((m) => (
@@ -781,6 +580,8 @@ function PodcastSection() {
   };
 
   const [tab, setTab] = useState<"podcasts" | "webinars">("podcasts");
+  const [visiblePodcastCount, setVisiblePodcastCount] = useState(9);
+  const [visibleWebinarCount, setVisibleWebinarCount] = useState(9);
   const [platformLinks, setPlatformLinks] = useState<Record<string, string>>({});
   const [podcastItems, setPodcastItems] = useState<PodcastItem[]>([]);
   const [podcastsLoading, setPodcastsLoading] = useState(true);
@@ -972,6 +773,10 @@ function PodcastSection() {
   }));
 
   const items = tab === "podcasts" ? podcastCards : webinarCards;
+  const visibleItems =
+    tab === "podcasts"
+      ? items.slice(0, visiblePodcastCount)
+      : items.slice(0, visibleWebinarCount);
 
   const platformLinksForTab = (
     tab === "podcasts"
@@ -1064,11 +869,12 @@ function PodcastSection() {
             </p>
           </div>
         ) : (
+          <>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {items.map((p, i) => (
+            {visibleItems.map((p, i) => (
               <article
                 key={p.href + p.title}
-                className="group overflow-hidden rounded-[28px] bg-white shadow-[0_14px_34px_-18px_rgba(31,61,52,0.28)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_54px_-20px_rgba(31,61,52,0.4)]"
+                className="group flex h-full flex-col overflow-hidden rounded-[20px] border border-[var(--line)] bg-white shadow-[0_10px_28px_-18px_rgba(31,61,52,0.25)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_38px_-18px_rgba(31,61,52,0.35)]"
               >
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#e8ece5]">
                   {p.imageUrl ? (
@@ -1076,7 +882,7 @@ function PodcastSection() {
                     <img
                       src={p.imageUrl}
                       alt={p.title}
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="h-full w-full object-contain"
                     />
                   ) : (
                     <Cover
@@ -1084,6 +890,7 @@ function PodcastSection() {
                       tag={p.tag}
                       idx={i + 2}
                       className="h-full w-full"
+                      imageFit="contain"
                     />
                   )}
 
@@ -1103,12 +910,12 @@ function PodcastSection() {
                   </Link>
                 </div>
 
-                <div className="p-5">
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+                <div className="flex flex-1 flex-col p-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
                     {p.date}
                   </p>
 
-                  <h3 className="mt-2 font-serif text-[18px] font-bold leading-snug text-[var(--forest)]">
+                  <h3 className="mt-1.5 font-serif text-[16px] font-bold leading-snug text-[var(--forest)]">
                     <Link href={p.href}>
                       <TitleU>{p.title}</TitleU>
                     </Link>
@@ -1117,9 +924,44 @@ function PodcastSection() {
               </article>
             ))}
           </div>
+          {tab === "podcasts" && podcastCards.length > 9 && (
+            <PageLinkButton href="/podcasts" />
+          )}
+          {tab === "webinars" && webinarCards.length > visibleWebinarCount && (
+            <LoadMoreButton
+              label="Load More Webinars"
+              onClick={() => setVisibleWebinarCount((count) => count + 9)}
+            />
+          )}
+          </>
         )}
       </div>
     </section>
+  );
+}
+function LoadMoreButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <div className="mt-12 text-center">
+      <button
+        type="button"
+        onClick={onClick}
+        className="inline-flex items-center justify-center rounded-full bg-gradient-to-b from-[#3f6b5a] to-[#1f3d34] px-9 py-3.5 text-[15px] font-semibold text-white shadow-[0_18px_32px_-16px_rgba(31,61,52,0.75)] ring-1 ring-inset ring-white/15 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_38px_-16px_rgba(31,61,52,0.85)]"
+      >
+        {label}
+      </button>
+    </div>
+  );
+}
+function PageLinkButton({ href, label = "Load More" }: { href: string; label?: string }) {
+  return (
+    <div className="mt-12 text-center">
+      <Link
+        href={href}
+        className="inline-flex items-center justify-center rounded-full bg-gradient-to-b from-[#3f6b5a] to-[#1f3d34] px-9 py-3.5 text-[15px] font-semibold text-white shadow-[0_18px_32px_-16px_rgba(31,61,52,0.75)] ring-1 ring-inset ring-white/15 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_38px_-16px_rgba(31,61,52,0.85)]"
+      >
+        {label}
+      </Link>
+    </div>
   );
 }
 /* ---------- PAGE ---------- */
@@ -1156,6 +998,7 @@ export default function Home() {
   const [blogs, setBlogs] = useState<Post[]>([]);
   const [blogsLoading, setBlogsLoading] = useState(true);
   const [blogsError, setBlogsError] = useState(false);
+  const [visibleAnxietyCount, setVisibleAnxietyCount] = useState(6);
 
   const [therapyResources, setTherapyResources] = useState<Post[]>(resources);
 
@@ -1190,7 +1033,7 @@ export default function Home() {
               image: "resource-1",
               imageUrl: resource.featuredImage?.url || undefined,
               imageAlt: resource.featuredImage?.altText || resource.title,
-              href: `/blogs/${resource.slug}`,
+              href: `/post/${resource.slug}`,
               excerpt: resource.excerpt || "",
             })
           );
@@ -1209,12 +1052,9 @@ export default function Home() {
     };
   }, []);
 
-  const [quizzes, setQuizzes] = useState<ApiQuiz[]>([]);
-  const [quizzesLoading, setQuizzesLoading] = useState(true);
-  const [quizzesError, setQuizzesError] = useState(false);
-
   const [freebies, setFreebies] = useState<ApiFreebie[]>([]);
   const [freebiesLoading, setFreebiesLoading] = useState(true);
+  const [visibleFreebiesCount, setVisibleFreebiesCount] = useState(3);
 
   useEffect(() => {
     let active = true;
@@ -1247,7 +1087,7 @@ export default function Home() {
             image: "",
             imageUrl: post.featuredImage?.url || undefined,
             imageAlt: post.featuredImage?.altText || post.title,
-            href: `/blogs/${encodeURIComponent(post.slug)}`,
+            href: `/post/${encodeURIComponent(post.slug)}`,
             excerpt: post.excerpt || "",
           }));
 
@@ -1275,55 +1115,6 @@ export default function Home() {
     };
   }, []);
 
-  useEffect(() => {
-    let active = true;
-
-    async function loadQuizzes() {
-      try {
-        setQuizzesLoading(true);
-        setQuizzesError(false);
-
-        const response = await fetch("/api/public/quizzes", {
-          cache: "no-store",
-        });
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch published quizzes.");
-        }
-
-        const result = (await response.json()) as QuizzesApiResponse;
-
-        if (!result.success || !Array.isArray(result.quizzes)) {
-          throw new Error(result.message || "Invalid quizzes response.");
-        }
-
-        const publishedQuizzes = result.quizzes.filter(
-          (quiz) => Boolean(quiz.title && quiz.slug)
-        );
-
-        if (active) {
-          setQuizzes(publishedQuizzes);
-        }
-      } catch (error) {
-        console.error("Home page quizzes error:", error);
-
-        if (active) {
-          setQuizzesError(true);
-          setQuizzes([]);
-        }
-      } finally {
-        if (active) {
-          setQuizzesLoading(false);
-        }
-      }
-    }
-
-    loadQuizzes();
-
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -1370,191 +1161,106 @@ export default function Home() {
       active = false;
     };
   }, []);
-  const featured = blogs[0];
-  const restBlogs = blogs.slice(1);
 
   return (
     <div style={THEME} className="bg-[var(--bg)] text-[var(--ink)]">
       <Header />
       <Hero />
 
-      {/* Blogs */}
-      <section className="py-24">
-        <div className="mx-auto max-w-[1240px] px-4">
-          <SectionTitle
-            eyebrow="Latest Reads"
-            title="Curated & Brewed Over Coffee"
-            sub="Immerse yourself in our posts and be swept away to a world that is separate from yours, unraveling from the stress and problems you carry."
-          />
+      {/* Category-wise Blogs */}
+      {(["Anxiety", "Symptoms", "Treatments", "Therapy"] as const).map(
+        (category, sectionIndex) => {
+          const categoryBlogs = blogs.filter(
+            (post) =>
+              post.tag.trim().toLowerCase() === category.toLowerCase()
+          );
 
-          {blogsLoading ? (
-            <div className="rounded-[28px] border border-[var(--line)] bg-white px-6 py-16 text-center">
-              <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-[#dfe7e1] border-t-[#3f6b5a]" />
-              <p className="mt-5 text-[15px] font-semibold text-[var(--muted)]">
-                Loading latest articles...
-              </p>
-            </div>
-          ) : blogsError ? (
-            <div className="rounded-[28px] border border-[var(--line)] bg-white px-6 py-12 text-center">
-              <h3 className="font-serif text-[25px] font-bold text-[var(--forest)]">
-                Articles Could Not Be Loaded
-              </h3>
-              <p className="mt-3 text-[15px] text-[var(--muted)]">
-                Please refresh the page and try again.
-              </p>
-            </div>
-          ) : featured ? (
-            <>
-              <FeaturedCard post={featured} />
+          const visibleCategoryBlogs = categoryBlogs.slice(0, category === "Anxiety" ? visibleAnxietyCount : 6);
 
-              {restBlogs.length > 0 && (
-                <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-                  {restBlogs.map((post, index) => (
-                    <PostCard
-                      key={post.href || post.title}
-                      post={post}
-                      idx={index + 1}
-                    />
-                  ))}
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="rounded-[28px] border border-[var(--line)] bg-white px-6 py-16 text-center">
-              <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--soft)] text-[var(--sage-dark)]">
-                <LeafLogo />
-              </span>
+          return (
+            <section
+              key={category}
+              id={category.toLowerCase()}
+              className={`py-20 ${
+                sectionIndex % 2 === 1 ? "bg-[var(--soft)]" : "bg-[var(--bg)]"
+              }`}
+            >
+              <div className="mx-auto max-w-[1240px] px-4">
+                <SectionTitle
+                  eyebrow="Explore by Category"
+                  title={category}
+                  sub={`Explore our latest published articles about ${category.toLowerCase()}.`}
+                />
 
-              <h3 className="mt-5 font-serif text-[28px] font-bold text-[var(--forest)]">
-                New Reads Coming Soon
-              </h3>
+                {blogsLoading ? (
+                  <div className="rounded-[28px] border border-[var(--line)] bg-white px-6 py-16 text-center">
+                    <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-[#dfe7e1] border-t-[#3f6b5a]" />
+                    <p className="mt-5 text-[15px] font-semibold text-[var(--muted)]">
+                      Loading {category.toLowerCase()} articles...
+                    </p>
+                  </div>
+                ) : blogsError ? (
+                  <div className="rounded-[28px] border border-[var(--line)] bg-white px-6 py-12 text-center">
+                    <h3 className="font-serif text-[25px] font-bold text-[var(--forest)]">
+                      Articles Could Not Be Loaded
+                    </h3>
+                    <p className="mt-3 text-[15px] text-[var(--muted)]">
+                      Please refresh the page and try again.
+                    </p>
+                  </div>
+                ) : categoryBlogs.length > 0 ? (
+                  <>
+                    <div className="grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                      {visibleCategoryBlogs.map((post, index) =>
+                        index === 0 ? (
+                          <FeaturedCard key={post.href || post.title} post={post} />
+                        ) : (
+                          <PostCard
+                            key={post.href || post.title}
+                            post={post}
+                            idx={index}
+                          />
+                        )
+                      )}
+                    </div>
 
-              <p className="mx-auto mt-3 max-w-[480px] text-[15px] leading-relaxed text-[var(--muted)]">
-                We are preparing thoughtful articles for you. Check back soon for our latest reads.
-              </p>
-            </div>
-          )}
+                    {category === "Anxiety" && categoryBlogs.length > visibleAnxietyCount && (
+                      <LoadMoreButton
+                        label="Load More"
+                        onClick={() => setVisibleAnxietyCount((count) => count + 6)}
+                      />
+                    )}
 
-          <div className="mt-14 text-center">
-            <Btn href="/blogs">View All Blogs</Btn>
-          </div>
-        </div>
-      </section>
+                    {category === "Symptoms" && categoryBlogs.length > 6 && (
+                      <PageLinkButton href="/categories/symptoms" label="Explore More" />
+                    )}
 
-      <AdWide />
+                    {category === "Treatments" && categoryBlogs.length > 6 && (
+                      <PageLinkButton href="/categories/treatments" label="Explore More" />
+                    )}
 
-      {/* Quizzes */}
-      <section id="quizzes" className="bg-[var(--soft)] py-24">
-        <div className="mx-auto max-w-[1040px] px-4">
-          <SectionTitle
-            eyebrow="Free Quizzes"
-            title="Discover Your True Self"
-            sub="Our free quizzes can help you explore your interests, habits, and personal growth."
-          />
+                    {category === "Therapy" && categoryBlogs.length > 6 && (
+                      <PageLinkButton href="/categories/therapy" label="Explore More" />
+                    )}
+                  </>
+                ) : (
+                  <div className="rounded-[28px] border border-[var(--line)] bg-white px-6 py-12 text-center">
+                    <h3 className="font-serif text-[25px] font-bold text-[var(--forest)]">
+                      New {category} Articles Coming Soon
+                    </h3>
+                    <p className="mt-3 text-[15px] text-[var(--muted)]">
+                      We are preparing helpful articles for this category.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </section>
+          );
+        }
+      )}
 
-          {quizzesLoading ? (
-            <div className="rounded-3xl border border-white bg-white px-6 py-14 text-center shadow-sm">
-              <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-[#dfe7e1] border-t-[#3f6b5a]" />
-              <p className="mt-4 text-sm font-semibold text-[var(--muted)]">
-                Loading published quizzes...
-              </p>
-            </div>
-          ) : quizzesError ? (
-            <div className="rounded-3xl border border-white bg-white px-6 py-12 text-center">
-              <h3 className="font-serif text-2xl font-bold text-[var(--forest)]">
-                Quizzes Could Not Be Loaded
-              </h3>
-              <p className="mt-3 text-sm text-[var(--muted)]">
-                Please refresh the page and try again.
-              </p>
-            </div>
-          ) : quizzes.length === 0 ? (
-            <div className="rounded-3xl border border-white bg-white px-6 py-12 text-center">
-              <h3 className="font-serif text-2xl font-bold text-[var(--forest)]">
-                New Quizzes Coming Soon
-              </h3>
-              <p className="mt-3 text-sm text-[var(--muted)]">
-                We are preparing interesting quizzes for you. Please check back soon.
-              </p>
-            </div>
-          ) : (
-            <div className="grid gap-5 md:grid-cols-2">
-              {quizzes.map((quiz, i) => (
-                <Link
-                  key={quiz.id}
-                  href={`/quizzes/${encodeURIComponent(quiz.slug)}`}
-                  className="group flex items-center gap-5 rounded-3xl border border-white bg-white p-5 shadow-[0_14px_34px_-20px_rgba(31,61,52,0.32)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_26px_48px_-20px_rgba(31,61,52,0.4)]"
-                >
-                  <span
-                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl font-serif text-[20px] font-bold text-[#1f3d34]"
-                    style={{
-                      background: `linear-gradient(135deg, ${covers[i % covers.length][0]}, ${covers[i % covers.length][1]})`,
-                    }}
-                  >
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[16px] font-semibold leading-snug text-[var(--ink)]">
-                      <TitleU>{quiz.title}</TitleU>
-                    </span>
-                    <span className="mt-2 block text-xs text-[var(--muted)]">
-                      {quiz.category || "Self-Discovery"} Ã‚Â· {quiz.estimatedMinutes || 3} min
-                    </span>
-                  </span>
-
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#b9825a]/50 text-[#b9825a] transition-all duration-300 group-hover:bg-[#b9825a] group-hover:text-white">
-                    <ArrowIcon size={14} />
-                  </span>
-                </Link>
-              ))}
-            </div>
-          )}
-
-          <div className="mt-14 text-center">
-            <Btn href="/quizzes">Take More Quizzes</Btn>
-          </div>
-        </div>
-      </section>
       {/* Community Personal Stories */}
-      <HomePersonalStories />
-
-      <AdSlim />
-
-      {/* Write story banner */}
-      <section id="write" className="px-4 pb-24">
-        <div className="relative mx-auto max-w-[1240px] overflow-hidden rounded-[36px] bg-gradient-to-br from-[#16322a] via-[#1f3d34] to-[#3f6b5a] px-8 py-20 text-center text-white md:px-20">
-          <div className="pointer-events-none absolute -left-16 -top-16 h-64 w-64 rounded-full bg-white/10" />
-          <div className="pointer-events-none absolute -bottom-20 -right-10 h-72 w-72 rounded-full bg-[#e8b88a]/20" />
-
-          <div className="relative">
-            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-white/25 bg-white/10">
-              <LeafLogo className="h-6 w-6" />
-            </span>
-
-            <h2 className="mt-5 font-serif text-[40px] font-bold md:text-[46px]">
-              We Love to Hear Your Story
-            </h2>
-
-            <p className="mx-auto mt-5 max-w-[760px] text-[17px] leading-relaxed text-white/85">
-              Motivate and uplift others through your stories. Your personal narratives can become a beacon of hope,
-              resilience and courage, and inspire others to come out stronger and braver.
-            </p>
-
-            <div className="mt-9">
-              <Btn href="#" tone="light">
-                Write Your Story
-              </Btn>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <PodcastSection />
-
-      <AdDark />
-
-      {/* Published Freebies */}
+{/* Published Freebies */}
       {!freebiesLoading && freebies.length > 0 && (
         <section id="freebies" className="bg-[var(--soft)] py-24">
           <div className="mx-auto max-w-[1240px] px-4">
@@ -1565,7 +1271,7 @@ export default function Home() {
             />
 
             <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-              {freebies.slice(0, 3).map((item) => (
+              {freebies.slice(0, visibleFreebiesCount).map((item) => (
                 <article
                   key={item.id}
                   className="group flex flex-col overflow-hidden rounded-[28px] border border-[var(--line)] bg-white shadow-[0_14px_34px_-18px_rgba(31,61,52,0.28)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_54px_-20px_rgba(31,61,52,0.4)]"
@@ -1602,7 +1308,7 @@ export default function Home() {
                         className="inline-flex items-center gap-2 rounded-full bg-[var(--forest)] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[var(--sage-dark)]"
                       >
                         Download PDF
-                        <span aria-hidden="true">â†“</span>
+                        <span aria-hidden="true">&darr;</span>
                       </a>
                     </div>
                   </div>
@@ -1610,59 +1316,15 @@ export default function Home() {
               ))}
             </div>
 
-            <div className="mt-12 text-center">
-              <Btn href="/freebies">Explore All Freebies</Btn>
-            </div>
+            {visibleFreebiesCount < freebies.length && (
+            <LoadMoreButton
+              label="Load More Freebies"
+              onClick={() => setVisibleFreebiesCount((count) => count + 3)}
+            />
+          )}
           </div>
         </section>
       )}
-      {/* We are here for you */}
-      <section className="bg-[var(--soft)] px-4 py-24">
-        <div className="mx-auto max-w-[920px] rounded-[36px] bg-white px-8 py-16 text-center shadow-[0_30px_60px_-30px_rgba(31,61,52,0.35)] md:px-16">
-          <div className="mb-6 flex items-center justify-center gap-4 text-[#6f9a86]">
-            <span className="h-px w-14 bg-[#6f9a86]/50" />
-            <LeafLogo className="h-7 w-7" />
-            <span className="h-px w-14 bg-[#6f9a86]/50" />
-          </div>
-
-          <h2 className="font-serif text-[40px] font-bold text-[var(--forest)] md:text-[44px]">
-            We Are Here For You
-          </h2>
-
-          <div className="mx-auto mt-5 h-1 w-14 rounded-full bg-[var(--gold)]" />
-
-          <p className="mt-6 text-[17px] leading-relaxed text-[var(--muted)]">
-            A self-improvement project focused on personal productivity, motivation and self education. Our goal is to
-            create an environment of mutual support, where people from across the globe can meet to work through
-            anxiety, negative thinking, stress, moodiness and other struggles.
-          </p>
-
-          <div className="mt-9">
-            <Btn href="/about">Learn More About OWN YOUR MIND</Btn>
-          </div>
-        </div>
-      </section>
-
-      {/* As seen on */}
-      <section className="py-20">
-        <div className="mx-auto max-w-[1240px] px-4">
-          <h2 className="mb-10 text-center text-[13px] font-bold uppercase tracking-[0.3em] text-[var(--muted)]">
-            As Seen On
-          </h2>
-
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            {[1, 2, 3, 4, 5, 6].map((number) => (
-              <div
-                key={number}
-                className="flex h-20 items-center justify-center rounded-2xl border border-dashed border-[#6f9a86]/60 bg-white/70 text-[13px] font-semibold text-[var(--muted)]"
-              >
-                Media Logo {number}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Therapy resources */}
       <section className="pb-24 pt-4">
         <div className="mx-auto max-w-[1240px] px-4">
@@ -1673,7 +1335,7 @@ export default function Home() {
           />
 
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {therapyResources.map((post, index) => (
+            {therapyResources.slice(0, 8).map((post, index) => (
               <article
                 key={post.title}
                 className="group flex flex-col overflow-hidden rounded-[28px] border border-[var(--line)] bg-white shadow-[0_14px_34px_-18px_rgba(31,61,52,0.28)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_54px_-20px_rgba(31,61,52,0.4)]"
@@ -1685,16 +1347,17 @@ export default function Home() {
                   className="aspect-[16/10] w-full"
                   imageUrl={post.imageUrl}
                   imageAlt={post.imageAlt || post.title}
+                  imageFit="contain"
                 />
 
-                <div className="flex flex-1 flex-col p-5">
-                  <h3 className="font-serif text-[19px] font-bold leading-snug text-[var(--forest)]">
+                <div className="flex flex-1 flex-col p-3">
+                  <h3 className="font-serif text-[16px] font-bold leading-snug text-[var(--forest)]">
                     <Link href={post.href || "/blogs"}>
                       <TitleU>{post.title}</TitleU>
                     </Link>
                   </h3>
 
-                  <p className="mt-3 text-[14px] leading-relaxed text-[var(--muted)]">
+                  <p className="mt-2 text-[12px] leading-relaxed text-[var(--muted)]">
                     {post.excerpt}
                   </p>
 
@@ -1704,94 +1367,67 @@ export default function Home() {
             ))}
           </div>
 
-          <div className="mt-14 text-center">
-            <Btn href="/blogs">View All Resources</Btn>
-          </div>
+          {therapyResources.length > 8 && (
+            <PageLinkButton href="/therapy-resources" label="Explore More" />
+          )}
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="relative bg-[var(--forest)] text-white">
-        <div className="h-1 w-full bg-gradient-to-r from-[#6f9a86] via-[#e8b88a] to-[#6f9a86]" />
-
-        <div className="mx-auto grid grid-cols-1 max-w-[1240px] gap-12 px-4 py-16 lg:grid-cols-[1.2fr_1fr_1fr_1.4fr]">
-          <div>
-            <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/10">
-                <LeafLogo />
-              </span>
-
-              <span className="font-serif text-[28px] font-bold tracking-tight">
-                OWN YOUR MIND
-              </span>
-            </div>
-
-            <p className="mt-5 text-[15px] leading-relaxed text-white/70">
-              Calm reads for restless minds, delivered every day.
-            </p>
-          </div>
-
-          <div>
-            <h3 className="text-[15px] font-bold uppercase tracking-[0.18em] text-[var(--gold)]">
-              Quick Links
-            </h3>
-
-            <ul className="mt-5 space-y-3 text-[15px] text-white/75">
-              {[
-                { label: "About Us", href: "/about" },
-                { label: "Stories", href: "/personal-stories" },
-                { label: "Freebies", href: "/freebies" },
-                { label: "Contact us", href: "/contact" },
-              ].map((item) => (
-                <li key={item.label}>
-                  <Link href={item.href} className="transition-colors hover:text-white">
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="text-[15px] font-bold uppercase tracking-[0.18em] text-[var(--gold)]">
-              Follow us on
-            </h3>
-
-            <div className="mt-5 flex flex-wrap gap-3">
-              {socials.filter((social) => Boolean(socialLinks[social.label.toLowerCase()]?.trim())).map((social) => (
-                <a
-                  key={social.label}
-                  href={socialLinks[social.label.toLowerCase()]}
-                  target="_blank"
-        rel="noopener noreferrer"
-        aria-label={social.label}
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition-all hover:-translate-y-0.5 hover:bg-[#e8b88a] hover:text-[#1f3d34]"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                    <path d={social.path} />
-                  </svg>
-                </a>
-              ))}
-            </div>
-          </div>
-
-          <HomeNewsletterSubscribe />
-        </div>
-
-        <div className="border-t border-white/15">
-          <div className="mx-auto max-w-[1240px] px-4 py-7 text-center text-[13px] leading-relaxed text-white/60">
-            <p>Copyright Ãƒâ€šÃ‚Â© 2026 OWN YOUR MIND. All rights reserved.</p>
-
-            <p className="mt-2">
-              Disclaimer: Content on OWN YOUR MIND is for information purposes only and is not a substitute for
-              professional medical advice. Please consult a qualified professional for any health concerns.
-            </p>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

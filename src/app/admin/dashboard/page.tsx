@@ -16,7 +16,7 @@ type PostItem = {
 
 /* ---------- HELPERS ---------- */
 async function fetchJson(url: string): Promise<Record<string, unknown>> {
-  const res = await fetch(url, { cache: "no-store" });
+  const res = await fetch(url, { credentials: "include", cache: "no-store" });
   if (!res.ok) throw new Error("Request failed");
   const data: unknown = await res.json();
   if (data && typeof data === "object") return data as Record<string, unknown>;
@@ -34,7 +34,7 @@ function toPostItem(value: unknown): PostItem | null {
     title: typeof v.title === "string" && v.title.trim() ? v.title : "Untitled",
     slug: typeof v.slug === "string" ? v.slug : "",
     category: typeof v.category === "string" ? v.category : "",
-    status: v.status === "published" ? "published" : "draft",
+    status: ["published", "approved", "active"].includes(typeof v.status === "string" ? v.status.toLowerCase() : "") ? "published" : "draft",
     updatedAt: typeof v.updatedAt === "string" ? v.updatedAt : null,
   };
 }
@@ -100,14 +100,6 @@ const GridIcon = () => (
     <rect x="14" y="3" width="7" height="7" rx="1.5" />
     <rect x="3" y="14" width="7" height="7" rx="1.5" />
     <rect x="14" y="14" width="7" height="7" rx="1.5" />
-  </Svg>
-);
-const UsersIcon = () => (
-  <Svg>
-    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-    <circle cx="9" cy="7" r="4" />
-    <path d="M23 21v-2a4 4 0 0 0-3-3.9" />
-    <path d="M16 3.1a4 4 0 0 1 0 7.8" />
   </Svg>
 );
 const PlusIcon = () => (
@@ -184,9 +176,9 @@ const quickActions = [
 /* ---------- PAGE ---------- */
 export default function AdminDashboardPage() {
   const [posts, setPosts] = useState<PostItem[] | null>(null);
+  const [contentCount, setContentCount] = useState<number | null>(null);
   const [postsError, setPostsError] = useState(false);
   const [categoryCount, setCategoryCount] = useState<number | null>(null);
-  const [subscriberCount, setSubscriberCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -194,38 +186,63 @@ export default function AdminDashboardPage() {
     let alive = true;
 
     async function run() {
-      const [postsResult, categoriesResult, subscriberResult] = await Promise.allSettled([
+      const [postsResult, quizzesResult, storiesResult, podcastsResult, webinarsResult, categoriesResult] = await Promise.allSettled([
         fetchJson("/api/admin/posts"),
+        fetchJson("/api/admin/quizzes"),
+        fetchJson("/api/admin/personal-stories"),
+        fetchJson("/api/admin/podcasts"),
+        fetchJson("/api/admin/webinars"),
         fetchJson("/api/admin/categories"),
-        fetchJson("/api/admin/newsletter/subscribers"),
       ]);
 
       if (!alive) return;
 
-      if (postsResult.status === "fulfilled" && Array.isArray(postsResult.value.posts)) {
-        const list = postsResult.value.posts
-          .map(toPostItem)
-          .filter((item): item is PostItem => item !== null);
-        setPosts(list);
-        setPostsError(false);
-      } else {
-        setPosts(null);
-        setPostsError(true);
-      }
+      const articleItems =
+        postsResult.status === "fulfilled" && Array.isArray(postsResult.value.posts)
+          ? postsResult.value.posts : [];
 
+      const quizItems =
+        quizzesResult.status === "fulfilled" && Array.isArray(quizzesResult.value.quizzes)
+          ? quizzesResult.value.quizzes : [];
+
+      const storyItems =
+        storiesResult.status === "fulfilled" && Array.isArray(storiesResult.value.stories)
+          ? storiesResult.value.stories : [];
+
+      const podcastItems =
+        podcastsResult.status === "fulfilled" && Array.isArray(podcastsResult.value.podcasts)
+          ? podcastsResult.value.podcasts : [];
+
+      const webinarItems =
+        webinarsResult.status === "fulfilled" && Array.isArray(webinarsResult.value.webinars)
+          ? webinarsResult.value.webinars : [];
+
+      const allSourcesLoaded = [
+        postsResult, quizzesResult, storiesResult, podcastsResult, webinarsResult,
+      ].every((result) => result.status === "fulfilled");
+
+      const list = [
+        ...articleItems,
+        ...quizItems,
+        ...storyItems,
+        ...podcastItems,
+        ...webinarItems,
+      ]
+        .map(toPostItem)
+        .filter((item): item is PostItem => item !== null);
+
+      list.sort((a, b) =>
+        new Date(b.updatedAt || 0).getTime() -
+        new Date(a.updatedAt || 0).getTime()
+      );
+
+      setPosts(list);
+      setContentCount(allSourcesLoaded ? list.length : null);
+      setPostsError(!allSourcesLoaded);
       if (categoriesResult.status === "fulfilled" && Array.isArray(categoriesResult.value.categories)) {
         setCategoryCount(categoriesResult.value.categories.length);
       } else {
         setCategoryCount(null);
-      }
-
-      if (
-        subscriberResult.status === "fulfilled" &&
-        typeof subscriberResult.value.count === "number"
-      ) {
-        setSubscriberCount(subscriberResult.value.count);
-      } else {
-        setSubscriberCount(null);
       }
       setLoading(false);
     }
@@ -241,18 +258,18 @@ export default function AdminDashboardPage() {
     setRefreshKey((k) => k + 1);
   }
 
-  const total = posts ? posts.length : null;
+  const total = contentCount;
   const published = posts ? posts.filter((p) => p.status === "published").length : null;
   const drafts = total !== null && published !== null ? total - published : null;
   const recent = posts ? posts.slice(0, 5) : [];
 
-  const show = (value: number | null) => (loading || value === null ? "â€”" : String(value));
+  const show = (value: number | null) => (loading || value === null ? "\u2014" : value.toLocaleString());
 
   const stats = [
     {
       title: "Total Articles",
       value: show(total),
-      text: drafts !== null && !loading ? `${published} published Â· ${drafts} drafts` : "All articles in your blog",
+      text: drafts !== null && !loading ? `${published} published · ${drafts} drafts` : "All articles in your blog",
       icon: <PostsIcon />,
       tint: "#e4f1e8",
       color: "#3f6b5a",
@@ -272,14 +289,6 @@ export default function AdminDashboardPage() {
       icon: <GridIcon />,
       tint: "#e3ebf6",
       color: "#4a6fa5",
-    },
-    {
-      title: "Subscribers",
-      value: show(subscriberCount),
-      text: "Newsletter subscribers",
-      icon: <UsersIcon />,
-      tint: "#eadcf0",
-      color: "#7a5a96",
     },
   ];
 
@@ -304,7 +313,7 @@ export default function AdminDashboardPage() {
             </p>
             <h1 className="mt-3 font-serif text-[36px] font-bold leading-[1.1] sm:text-[46px]">
               Your content at a{" "}
-              <span className="bg-gradient-to-r from-[#f9ead9] to-[#e8b88a] bg-clip-text text-transparent">
+              <span className="text-[#ffad66]">
                 glance.
               </span>
             </h1>
@@ -441,7 +450,7 @@ export default function AdminDashboardPage() {
               {recent.map((post) => {
                 const [bg, fg] = tileFor(post.category || post.title);
                 const isPublished = post.status === "published";
-                const meta = [post.category, formatDate(post.updatedAt)].filter(Boolean).join("  â€¢  ");
+                const meta = [post.category, formatDate(post.updatedAt)].filter(Boolean).join("  •  ");
 
                 return (
                   <li
@@ -520,8 +529,11 @@ export default function AdminDashboardPage() {
       </section>
 
       <footer className="border-t border-[#e4eae2] pt-5 text-center text-xs text-[#9aa59d]">
-        OWN YOUR MIND Admin Panel Â· Content Management Workspace
+        OWN YOUR MIND Admin Panel · Content Management Workspace
       </footer>
     </div>
   );
 }
+
+
+

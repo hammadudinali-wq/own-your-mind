@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminAuth, adminDb } from "@/lib/firebase-admin";
@@ -51,7 +51,12 @@ export async function POST(request: NextRequest) {
       return jsonError("Please sign in again.", 401);
     }
 
-    if (decodedToken.admin !== true) {
+    if (
+      decodedToken.admin !== true &&
+      !["administrator", "editor", "author"].includes(
+        String(decodedToken.role ?? "")
+      )
+    ) {
       return jsonError("You are not authorized to access the admin panel.", 403);
     }
 

@@ -5,18 +5,20 @@ import type { Blog } from "@/lib/blog-data";
 export default function BlogCard({ blog }: { blog: Blog }) {
   return (
     <article className="group overflow-hidden rounded-xl border border-slate-200 bg-white transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-slate-200/60">
-      <div className="relative h-[215px] overflow-hidden">
-        <div
-          className="h-full w-full bg-cover bg-center transition duration-700 group-hover:scale-105"
-          style={{ backgroundImage: `url('${blog.image}')` }}
+      <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#E9F0EA]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={blog.image}
+          alt={blog.title}
+          loading="lazy"
+          className="h-full w-full object-contain"
         />
 
-        <span className="absolute left-4 top-4 rounded-md bg-white px-3 py-1.5 text-[10px] font-bold text-blue-700 shadow">
+        <span className="absolute left-4 top-4 rounded-full border border-white/70 bg-white/90 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#3f6b5a] shadow-sm backdrop-blur-sm">
           {blog.category}
         </span>
       </div>
-
-      <div className="p-6">
+<div className="p-6">
         <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
           <span>◷</span>
           <span>{blog.date}</span>
@@ -38,13 +40,14 @@ export default function BlogCard({ blog }: { blog: Blog }) {
           </span>
 
           <Link
-            href={`/blogs/${blog.id}`}
+            href={`/post/${blog.id}`}
             className="text-[11px] font-bold text-blue-700 transition hover:text-blue-900"
           >
-            Read More →
+            Read More 
           </Link>
         </div>
       </div>
     </article>
   );
 }
+

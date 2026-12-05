@@ -1,9 +1,9 @@
+import WebsiteHeading from "@/components/site/WebsiteHeading";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import Link from "next/link";
 import { getPublishedPersonalStories } from "@/lib/personal-stories";
 import SiteHeader from "@/components/site/SiteHeader";
-import SiteFooter from "@/components/site/SiteFooter";
 
 
 
@@ -53,9 +53,7 @@ async function PersonalStoriesContent() {
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#6f9a86]">
               Community journal
             </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-              Stories worth sharing
-            </h2>
+            <WebsiteHeading id="stories-list" fallback="Stories worth sharing" as="h2" className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl" />
             <p className="mt-3 text-sm leading-7 text-[#718078]">
               Thoughtful words and experiences from our community.
             </p>
@@ -69,9 +67,7 @@ async function PersonalStoriesContent() {
         {stories.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-[#cbd9ce] bg-white px-6 py-20 text-center">
             <div className="text-4xl text-[#6f9a86]">✦</div>
-            <h3 className="mt-5 text-2xl font-semibold">
-              The first story starts here.
-            </h3>
+            <WebsiteHeading id="stories-empty" fallback="The first story starts here." as="h3" className="mt-5 text-2xl font-semibold" />
             <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-[#718078]">
               Our community journal is waiting for its first published story.
               Have an experience you&apos;d like to share?
@@ -143,9 +139,7 @@ async function PersonalStoriesContent() {
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#b9d7c2]">
             Your voice matters
           </p>
-          <h2 className="mx-auto mt-4 max-w-2xl text-3xl font-semibold leading-tight sm:text-4xl">
-            Someone might need to hear your story.
-          </h2>
+          <WebsiteHeading id="stories-invite" fallback="Someone might need to hear your story." as="h2" className="mx-auto mt-4 max-w-2xl text-3xl font-semibold leading-tight sm:text-4xl" />
           <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-white/65">
             Share your experience with our community. Every submission is
             reviewed before it appears publicly.
@@ -159,7 +153,6 @@ async function PersonalStoriesContent() {
         </div>
       </section>
 
-      <SiteFooter />
     </main>
   );
 }
@@ -177,3 +170,4 @@ export default function PersonalStoriesPage() {
     </Suspense>
   );
 }
+

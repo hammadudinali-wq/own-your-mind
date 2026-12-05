@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useEffect, useState } from "react";
+import WebsiteHeading from "@/components/site/WebsiteHeading";
 import Link from "next/link";
 
 type PersonalStory = {
@@ -74,6 +75,7 @@ export default function HomePersonalStories() {
   const [stories, setStories] = useState<PersonalStory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [visibleStoriesCount, setVisibleStoriesCount] = useState(6);
 
   useEffect(() => {
     let active = true;
@@ -130,9 +132,7 @@ export default function HomePersonalStories() {
             Real Voices
           </span>
 
-          <h2 className="mt-5 font-serif text-[40px] font-bold leading-[1.15] text-[#1f3d34] md:text-[46px]">
-            Stories of Hope
-          </h2>
+          <WebsiteHeading id="home-stories" fallback="Stories of Hope" as="h2" className="mt-5 font-serif text-[40px] font-bold leading-[1.15] text-[#1f3d34] md:text-[46px]" />
 
           <div className="mx-auto mt-5 h-1 w-14 rounded-full bg-[#e8b88a]" />
 
@@ -168,14 +168,15 @@ export default function HomePersonalStories() {
             </p>
           </div>
         ) : stories.length > 0 ? (
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {stories.map((story, index) => (
+          <>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {stories.slice(0, visibleStoriesCount).map((story, index) => (
               <article
                 key={story.id}
-                className="group flex flex-col rounded-[28px] border border-[#dfe7e1] bg-white p-7 shadow-[0_14px_34px_-18px_rgba(31,61,52,0.28)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_54px_-20px_rgba(31,61,52,0.4)]"
+                className="group flex flex-col rounded-[20px] border border-[#dfe7e1] bg-white p-4 shadow-[0_10px_28px_-18px_rgba(31,61,52,0.25)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_38px_-18px_rgba(31,61,52,0.35)]"
               >
                 <div
-                  className="flex h-14 w-14 items-center justify-center rounded-2xl text-[#3f6b5a]"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl text-[#3f6b5a]"
                   style={{
                     background:
                       index % 2 === 0
@@ -186,17 +187,17 @@ export default function HomePersonalStories() {
                   <LeafIcon />
                 </div>
 
-                <div className="mt-6 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#6f9a86]">
+                <div className="mt-4 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#6f9a86]">
                   <span>Community Story</span>
                   {story.publishedAt && (
                     <>
-                      <span className="text-[#b9825a]">•</span>
+                      <span className="text-[#b9825a]">&bull;</span>
                       <span>{formatDate(story.publishedAt)}</span>
                     </>
                   )}
                 </div>
 
-                <h3 className="mt-3 font-serif text-[23px] font-bold leading-snug text-[#1f3d34]">
+                <h3 className="mt-2 font-serif text-[18px] font-bold leading-snug text-[#1f3d34]">
                   <Link
                     href={`/personal-stories/${encodeURIComponent(story.slug)}`}
                     className="bg-gradient-to-r from-[#b9825a] to-[#b9825a] bg-[length:0%_2px] bg-left-bottom bg-no-repeat pb-1 transition-[background-size] duration-500 group-hover:bg-[length:100%_2px]"
@@ -206,12 +207,12 @@ export default function HomePersonalStories() {
                 </h3>
 
                 {story.excerpt && (
-                  <p className="mt-4 line-clamp-3 text-[14px] leading-7 text-[#5d6d66]">
+                  <p className="mt-3 line-clamp-3 text-[13px] leading-6 text-[#5d6d66]">
                     {story.excerpt}
                   </p>
                 )}
 
-                <div className="mt-auto flex items-center justify-between gap-3 border-t border-[#dfe7e1] pt-6">
+                <div className="mt-auto flex items-center justify-between gap-3 border-t border-[#dfe7e1] pt-4">
                   <span className="text-[12px] font-semibold text-[#5d6d66]">
                     By {story.authorDisplayName || "Community Member"}
                   </span>
@@ -227,6 +228,24 @@ export default function HomePersonalStories() {
               </article>
             ))}
           </div>
+          {visibleStoriesCount < stories.length && (
+            <div className="mt-12 text-center">
+              <button
+                type="button"
+                onClick={() => setVisibleStoriesCount((count) => count + 6)}
+                className="group inline-flex items-center gap-4 rounded-full bg-gradient-to-b from-[#3f6b5a] to-[#1f3d34] py-2.5 pl-8 pr-2.5 text-[15px] font-semibold text-white shadow-[0_18px_32px_-16px_rgba(31,61,52,0.75)] ring-1 ring-inset ring-white/15 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_38px_-16px_rgba(31,61,52,0.85)]"
+              >
+                Load More Stories
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 transition-transform duration-300 group-hover:translate-y-0.5">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <polyline points="19 12 12 19 5 12" />
+                  </svg>
+                </span>
+              </button>
+            </div>
+          )}
+          </>
         ) : (
           <div className="rounded-[28px] border border-[#dfe7e1] bg-white px-6 py-14 text-center shadow-[0_14px_34px_-24px_rgba(31,61,52,0.25)]">
             <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#eaf2ec] text-[#3f6b5a]">
@@ -245,15 +264,7 @@ export default function HomePersonalStories() {
         )}
 
         <div className="mt-12 flex flex-wrap justify-center gap-4">
-          <Link
-            href="/personal-stories"
-            className="group inline-flex items-center gap-4 rounded-full bg-gradient-to-b from-[#3f6b5a] to-[#1f3d34] py-2.5 pl-8 pr-2.5 text-[15px] font-semibold text-white shadow-[0_18px_32px_-16px_rgba(31,61,52,0.75)] transition-all duration-300 hover:-translate-y-0.5"
-          >
-            View All Stories
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15">
-              <ArrowIcon />
-            </span>
-          </Link>
+          
 
           <Link
             href="/write-a-story"
@@ -269,3 +280,6 @@ export default function HomePersonalStories() {
     </section>
   );
 }
+
+
+

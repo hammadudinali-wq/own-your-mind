@@ -260,7 +260,7 @@ export default function PersonalStoriesAdminPage() {
                           ? "bg-green-50 text-green-700"
                           : story.status === "rejected"
                             ? "bg-red-50 text-red-700"
-                            : "bg-amber-50 text-amber-700"
+                            : "bg-amber-50 text-[#F4B183]"
                       }`}
                     >
                       {story.status}
@@ -309,7 +309,7 @@ export default function PersonalStoriesAdminPage() {
                         onClick={() => void updateStory(story, "approve")}
                         className="rounded-xl bg-[#1f6b4b] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#18583d] disabled:opacity-50"
                       >
-                        {busyId === story.id ? "Please wait..." : "✓ Approve & publish"}
+                        {busyId === story.id ? "Please wait..." : " Approve & publish"}
                       </button>
                     )}
 
@@ -447,3 +447,4 @@ export default function PersonalStoriesAdminPage() {
     </main>
   );
 }
+

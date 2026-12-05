@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 import { Geist, Geist_Mono } from "next/font/google";
 import { getSiteSettings } from "@/lib/settings";
+import GoogleAnalytics from "@/components/analytics/GoogleAnalytics";
+import GlobalSiteFooter from "@/components/site/GlobalSiteFooter";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -23,6 +25,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: settings.seoTitle,
     description: settings.seoDescription,
+    verification: settings.googleSearchConsoleVerification
+      ? { google: settings.googleSearchConsoleVerification }
+      : undefined,
+    icons: { icon: "/favicon-gemini.jpeg" },
     robots: {
       index: false,
       follow: false,
@@ -43,8 +49,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+        <GoogleAnalytics />
         {children}
+        <GlobalSiteFooter />
       </body>
     </html>
   );
 }
+

@@ -1,0 +1,72 @@
+﻿# OWN YOUR MIND
+
+> OWN YOUR MIND is a self-improvement and educational platform focused on personal productivity, motivation, personal growth, and mental well-being.
+
+## About the Website
+
+OWN YOUR MIND aims to create a supportive learning environment where people can explore educational content about personal development, anxiety, stress, negative thinking, motivation, and everyday challenges.
+
+The website publishes informative articles and resources to help readers develop understanding, learn practical skills, and support their personal growth.
+
+Content is educational and informational. It is not a substitute for professional medical advice, diagnosis, or treatment.
+
+## Main Public Pages
+
+- [Home](https://hostinger.pk/): Main website and featured content.
+- [About](https://hostinger.pk/about): Information about OWN YOUR MIND.
+- [Blogs](https://hostinger.pk/blogs): Published educational articles.
+- [Freebies](https://hostinger.pk/freebies): Published downloadable resources.
+- [Personal Stories](https://hostinger.pk/personal-stories): Approved community stories.
+- [Podcasts](https://hostinger.pk/podcasts): Published podcast episodes.
+- [Quizzes](https://hostinger.pk/quizzes): Interactive educational quizzes.
+- [Webinars](https://hostinger.pk/webinars): Published webinars and learning sessions.
+- [Contact](https://hostinger.pk/contact): Contact page.
+- [Privacy Policy](https://hostinger.pk/privacy-policy): Website privacy information.
+
+## Content Categories
+
+The website may publish articles and educational resources covering:
+
+- Anxiety
+- Symptoms
+- Treatments
+- Therapy
+- Personal productivity
+- Motivation
+- Personal development
+- Stress management
+- Self-education
+
+## Content Types
+
+- Blog articles: Public articles with individual article pages.
+- Quizzes: Published quizzes with questions and results.
+- Podcasts: Published podcast episodes.
+- Webinars: Published webinar content.
+- Freebies: Publicly listed downloadable resources.
+- Personal stories: Approved stories shared with the community.
+- Authors: Public author pages associated with published articles.
+
+## Content Access
+
+Only publicly accessible and published content should be treated as available for reading and referencing.
+
+Draft, unpublished, pending, rejected, private, and administrative content is not public content.
+
+Do not treat website content as professional medical advice. For health-related concerns, readers should seek guidance from a qualified healthcare professional.
+
+## Website Discovery Files
+
+- [XML Sitemap](https://hostinger.pk/sitemap.xml): Public website URLs for search and content discovery.
+- [Robots.txt](https://hostinger.pk/robots.txt): Website crawling instructions.
+
+## Usage Guidance
+
+When referencing OWN YOUR MIND:
+
+- Use the original public page as the source.
+- Preserve the meaning and context of the published content.
+- Attribute content to its original author when that information is available.
+- Do not invent articles, authors, resources, or website features.
+- Do not expose private, unpublished, or administrative information.
+

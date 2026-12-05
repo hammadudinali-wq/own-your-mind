@@ -1,6 +1,6 @@
+import WebsiteHeading from "@/components/site/WebsiteHeading";
 import NextImage from "next/image";
 import { connection } from "next/server";
-import Link from "next/link";
 import SiteHeader from "@/components/site/SiteHeader";
 import { getPublishedFreebies } from "@/lib/public-freebies";
 
@@ -28,9 +28,7 @@ export default async function FreebiesPage() {
           <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#e5c49a]">
             OWN YOUR MIND · RESOURCE LIBRARY
           </p>
-          <h1 className="mt-5 font-serif text-4xl font-bold leading-tight sm:text-6xl">
-            Free Tools for a <span className="text-[#e7c79e]">Better You.</span>
-          </h1>
+          <WebsiteHeading id="freebies-title" fallback="Free Tools for a Better You." as="h1" className="mt-5 font-serif text-4xl font-bold leading-tight sm:text-6xl" />
           <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-white/70 sm:text-base">
             Explore thoughtfully created journals, worksheets and resources to support your personal growth.
           </p>
@@ -42,7 +40,7 @@ export default async function FreebiesPage() {
         <div className="mb-9 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#a17b55]">Explore & Download</p>
-            <h2 className="mt-2 font-serif text-3xl font-bold text-[#294638]">The Freebies Collection</h2>
+            <WebsiteHeading id="freebies-collection" fallback="The Freebies Collection" as="h2" className="mt-2 font-serif text-3xl font-bold text-[#294638]" />
           </div>
           <p className="text-sm text-[#89958c]">{freebies.length} {freebies.length === 1 ? "resource" : "resources"} available</p>
         </div>
@@ -50,7 +48,7 @@ export default async function FreebiesPage() {
         {freebies.length === 0 ? (
           <div className="rounded-[28px] border border-[#e5e9e1] bg-white px-6 py-20 text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#edf4ee] text-2xl text-[#547663]">✦</div>
-            <h3 className="mt-5 font-serif text-2xl font-bold text-[#294638]">Something valuable is on its way.</h3>
+            <WebsiteHeading id="freebies-empty" fallback="Something valuable is on its way." as="h3" className="mt-5 font-serif text-2xl font-bold text-[#294638]" />
             <p className="mt-2 text-sm text-[#89958c]">New free resources will appear here soon. Please check back later.</p>
           </div>
         ) : (
@@ -95,15 +93,10 @@ export default async function FreebiesPage() {
         )}
       </section>
 
-      <footer className="border-t border-[#e5e9e1] bg-white px-5 py-8 text-center">
-        <p className="font-serif text-sm font-bold tracking-[0.16em] text-[#355846]">OWN YOUR MIND.</p>
-        <p className="mt-2 text-xs text-[#9aa49d]">Thoughtful resources for your personal growth.</p>
-        <Link href="/" className="mt-4 inline-block text-xs font-semibold text-[#547663] hover:text-[#1f3d34]">
-          Back to Home
-        </Link>
-      </footer>
     </main>
   );
 }
+
+
 
 

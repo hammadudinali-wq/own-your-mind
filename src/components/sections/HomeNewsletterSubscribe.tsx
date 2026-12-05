@@ -55,7 +55,7 @@ export default function HomeNewsletterSubscribe() {
 
   return (
     <div>
-      <h3 className="text-[15px] font-bold uppercase tracking-[0.18em] text-[var(--gold)]">
+      <h3 className="text-[15px] font-bold uppercase tracking-[0.18em] text-[#F4B183]">
         Subscribe Our Newsletter
       </h3>
 
@@ -99,3 +99,4 @@ export default function HomeNewsletterSubscribe() {
     </div>
   );
 }
+

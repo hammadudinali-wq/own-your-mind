@@ -1,9 +1,11 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import Link from "next/link";
 import AccountSecurity from "@/components/admin/AccountSecurity";
+import UrlRedirectManager from "@/components/admin/UrlRedirectManager";
+import WebsitePagesEditor from "@/components/admin/WebsitePagesEditor";
 
 /* ---------- TYPES ---------- */
 type Key =
@@ -11,13 +13,19 @@ type Key =
   | "tagline"
   | "description"
   | "contactEmail"
+  | "canonicalBaseUrl"
+  | "googleAnalyticsId"
+  | "googleSearchConsoleVerification"
   | "seoTitle"
   | "seoDescription"
+  | "robotsTxt"
+  | "llmsTxt"
   | "facebook"
   | "instagram"
   | "x"
   | "youtube"
   | "linkedin"
+  | "pinterest"
   | "podcastSpotify"
   | "podcastApple"
   | "webinarFacebook"
@@ -34,13 +42,33 @@ const emptySettings: Settings = {
   tagline: "",
   description: "",
   contactEmail: "",
+  canonicalBaseUrl: "https://own-your-mind.vercel.app",
+  googleAnalyticsId: "",
+  googleSearchConsoleVerification: "",
   seoTitle: "",
   seoDescription: "",
-  facebook: "",
-  instagram: "",
+  robotsTxt: ["User-agent: *", "Allow: /", "Disallow: /admin", "Disallow: /api"].join("\n"),
+  llmsTxt: `# OWN YOUR MIND
+
+Welcome to OWN YOUR MIND, a website featuring articles, resources, quizzes, podcasts and personal stories about mental and emotional wellbeing.
+
+## Website
+- Homepage: /
+- Blog articles: /blogs
+- Quizzes: /quizzes
+- Podcasts: /podcasts
+- Personal stories: /personal-stories
+- Free resources: /freebies
+
+## Content guidance
+Use publicly accessible pages as sources. Respect copyright and attribute content appropriately.
+`,
+  facebook: "https://www.facebook.com/ownyourminds",
+  instagram: "https://www.instagram.com/ownyourmindes/",
   x: "",
   youtube: "",
   linkedin: "",
+  pinterest: "https://www.pinterest.com/ownyourminds/",
   podcastSpotify: "",
   podcastApple: "",
   webinarFacebook: "",
@@ -53,6 +81,7 @@ const socialFields: { key: Key; label: string; placeholder: string }[] = [
   { key: "x", label: "X (Twitter)", placeholder: "https://x.com/yourprofile" },
   { key: "youtube", label: "YouTube", placeholder: "https://youtube.com/@yourchannel" },
   { key: "linkedin", label: "LinkedIn", placeholder: "https://linkedin.com/company/yourpage" },
+  { key: "pinterest", label: "Pinterest", placeholder: "https://pinterest.com/yourprofile" },
 ];
 
 const mediaFields: { key: Key; label: string; placeholder: string }[] = [
@@ -81,8 +110,12 @@ const mediaFields: { key: Key; label: string; placeholder: string }[] = [
 const navItems = [
   { id: "general", label: "General" },
   { id: "seo", label: "SEO" },
+  { id: "robots", label: "Robots.txt" },
+  { id: "sitemap", label: "Sitemap.xml" },
+  { id: "llms", label: "LLMs.txt" },
   { id: "social", label: "Social Links" },
-  { id: "media", label: "Podcast & Webinar" },
+  { id: "redirects", label: "URL Redirects" },
+  { id: "website-pages", label: "Website Pages" },
   { id: "account", label: "Account" },
 ];
 
@@ -131,11 +164,46 @@ function validate(form: Settings): FieldErrors {
     errors.contactEmail = "Please enter a valid email address.";
   }
 
+  if (
+    form.googleAnalyticsId.trim() &&
+    !/^G-[A-Z0-9]+$/i.test(form.googleAnalyticsId.trim())
+  ) {
+    errors.googleAnalyticsId = "Enter a valid GA4 Measurement ID, e.g. G-XXXXXXXXXX.";
+  }
+
+  if (
+    form.googleSearchConsoleVerification.trim() &&
+    !/^[A-Za-z0-9_=-]+$/.test(form.googleSearchConsoleVerification.trim())
+  ) {
+    errors.googleSearchConsoleVerification = "Enter the verification token supplied by Google.";
+  }
+
   for (const field of [...socialFields, ...mediaFields]) {
     const value = form[field.key].trim();
     if (value && !/^https?:\/\/\S+$/i.test(value)) {
       errors[field.key] = "Link must start with http:// or https://";
     }
+  }
+
+  const canonicalValue = form.canonicalBaseUrl.trim();
+
+  try {
+    const canonicalUrl = new URL(canonicalValue);
+
+    if (
+      canonicalUrl.protocol !== "https:" ||
+      canonicalUrl.pathname !== "/" ||
+      canonicalUrl.search ||
+      canonicalUrl.hash ||
+      canonicalUrl.username ||
+      canonicalUrl.password
+    ) {
+      errors.canonicalBaseUrl =
+        "Enter a valid HTTPS website domain without a path.";
+    }
+  } catch {
+    errors.canonicalBaseUrl =
+      "Enter a valid website URL, for example https://example.com.";
   }
 
   return errors;
@@ -417,7 +485,7 @@ export default function SettingsPage() {
               href="/admin/dashboard"
               className="rounded-full border border-white/40 bg-white/10 px-6 py-3 text-[14px] font-semibold text-white backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:bg-white/20"
             >
-              ← Dashboard
+              â†
             </Link>
           </div>
         </section>
@@ -547,6 +615,22 @@ export default function SettingsPage() {
                     className={`${inputCls} ${errors.contactEmail ? inputBad : inputOk}`}
                   />
                 </Field>
+                <Field
+                  id="canonicalBaseUrl"
+                  label="Canonical Website URL"
+                  hint="Main website domain used for article canonical links and sitemap. Use HTTPS and enter only the domain."
+                  error={errors.canonicalBaseUrl}
+                >
+                  <input
+                    id="canonicalBaseUrl"
+                    type="url"
+                    maxLength={300}
+                    value={form.canonicalBaseUrl}
+                    onChange={(e) => update("canonicalBaseUrl", e.target.value)}
+                    placeholder="https://own-your-mind.vercel.app"
+                    className={`${inputCls} ${errors.canonicalBaseUrl ? inputBad : inputOk}`}
+                  />
+                </Field>
               </Section>
 
               {/* SEO */}
@@ -592,7 +676,42 @@ export default function SettingsPage() {
                   />
                 </Field>
 
-                <div className="rounded-2xl border border-[#e5eae3] bg-[#fbfcfa] p-5">
+                                <div className="mb-6 space-y-5">
+                  <Field
+                    id="googleAnalyticsId"
+                    label="Google Analytics Measurement ID"
+                    hint="GA4 ID, for example G-XXXXXXXXXX. Leave blank to disable analytics."
+                    error={errors.googleAnalyticsId}
+                  >
+                    <input
+                      id="googleAnalyticsId"
+                      type="text"
+                      maxLength={30}
+                      placeholder="G-XXXXXXXXXX"
+                      value={form.googleAnalyticsId}
+                      onChange={(e) => update("googleAnalyticsId", e.target.value.toUpperCase())}
+                      className={`${inputCls} ${errors.googleAnalyticsId ? inputBad : inputOk}`}
+                    />
+                  </Field>
+
+                  <Field
+                    id="googleSearchConsoleVerification"
+                    label="Google Search Console Verification Token"
+                    hint="Paste only the content value from Google's HTML verification meta tag."
+                    error={errors.googleSearchConsoleVerification}
+                  >
+                    <input
+                      id="googleSearchConsoleVerification"
+                      type="text"
+                      maxLength={200}
+                      placeholder="Google verification token"
+                      value={form.googleSearchConsoleVerification}
+                      onChange={(e) => update("googleSearchConsoleVerification", e.target.value.trim())}
+                      className={`${inputCls} ${errors.googleSearchConsoleVerification ? inputBad : inputOk}`}
+                    />
+                  </Field>
+                </div>
+<div className="rounded-2xl border border-[#e5eae3] bg-[#fbfcfa] p-5">
                   <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#89968d]">
                     Search preview
                   </p>
@@ -600,6 +719,103 @@ export default function SettingsPage() {
                   <p className="mt-1 truncate text-[19px] font-medium text-[#2a5db0]">{previewTitle}</p>
                   <p className="mt-1 line-clamp-2 text-[14px] leading-relaxed text-[#5d6d66]">{previewText}</p>
                 </div>
+                <div className="border-t border-[#edf0eb] pt-6">
+                  <div className="mb-4">
+                    <h3 className="text-[18px] font-bold text-[#1f3d34]">
+                      Robots.txt
+                    </h3>
+                    <p className="mt-1 text-[13px] leading-relaxed text-[#929e95]">
+                      Control which parts of your website search engine crawlers can access.
+                      Changes are published at yourwebsite.com/robots.txt after saving.
+                    </p>
+                  </div>
+
+                  <Field
+                    id="robotsTxt"
+                    label="Robots.txt content"
+                    hint="Keep each directive on a separate line. The sitemap URL is added automatically if you do not provide one."
+                  >
+                    <textarea
+                      id="robotsTxt"
+                      rows={12}
+                      spellCheck={false}
+                      value={form.robotsTxt}
+                      onChange={(e) => update("robotsTxt", e.target.value)}
+                      placeholder={"User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api"}
+                      className={`${inputCls} resize-y font-mono text-[13px] leading-relaxed`}
+                    />
+                  </Field>
+
+                  <a
+                    href="/robots.txt"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full border border-[#dce5dc] px-5 py-2.5 text-[13px] font-semibold text-[#3f6b5a] transition hover:bg-[#eaf2ec]"
+                  >
+                    View live Robots.txt
+                  </a>
+                </div>
+              </Section>
+
+              {/* Sitemap */}
+              <Section
+                id="sitemap"
+                icon={<SearchIcon />}
+                tint="#e4f1e8"
+                color="#3f6b5a"
+                title="Sitemap.xml"
+                text="Your website sitemap is generated automatically from published content"
+              >
+                <div className="rounded-2xl border border-[#dfe7e1] bg-[#f7f9f6] p-5">
+                  <p className="text-[14px] font-semibold text-[#1f3d34]">
+                    Automatic sitemap generation is active
+                  </p>
+                  <p className="mt-2 text-[13px] leading-relaxed text-[#718078]">
+                    Published articles, quizzes, podcasts, webinars and approved personal stories are included automatically.
+                  </p>
+                  <a
+                    href="/sitemap.xml"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#dce5dc] px-5 py-2.5 text-[13px] font-semibold text-[#3f6b5a] transition hover:bg-[#eaf2ec]"
+                  >
+                    View live Sitemap.xml
+                  </a>
+                </div>
+              </Section>
+
+              {/* LLMs.txt */}
+              <Section
+                id="llms"
+                icon={<GlobeIcon />}
+                tint="#f6e8d8"
+                color="#b9825a"
+                title="LLMs.txt"
+                text="Provide useful guidance and website information for AI systems"
+              >
+                <Field
+                  id="llmsTxt"
+                  label="LLMs.txt content"
+                  hint="This content will be published at /llms.txt when you save Settings."
+                >
+                  <textarea
+                    id="llmsTxt"
+                    rows={16}
+                    spellCheck={false}
+                    value={form.llmsTxt}
+                    onChange={(e) => update("llmsTxt", e.target.value)}
+                    placeholder="# OWN YOUR MIND"
+                    className={`${inputCls} resize-y font-mono text-[13px] leading-relaxed`}
+                  />
+                </Field>
+                <a
+                  href="/llms.txt"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#dce5dc] px-5 py-2.5 text-[13px] font-semibold text-[#3f6b5a] transition hover:bg-[#eaf2ec]"
+                >
+                  View live LLMs.txt
+                </a>
               </Section>
 
               {/* Social */}
@@ -628,38 +844,29 @@ export default function SettingsPage() {
                 </div>
               </Section>
 
-              {/* Podcast & Webinar Platforms */}
+
+              {/* Website Pages */}
               <Section
-                id="media"
+                id="website-pages"
                 icon={<GlobeIcon />}
                 tint="#e4f1e8"
                 color="#3f6b5a"
-                title="Podcast & Webinar Platforms"
-                text="Add your official platform links. Leave unused platforms empty."
+                title="Website Pages"
+                text="Edit the public About Us, Write for Us and Privacy Policy pages"
               >
-                <div className="grid gap-5 md:grid-cols-2">
-                  {mediaFields.map((field) => (
-                    <Field
-                      key={field.key}
-                      id={field.key}
-                      label={field.label}
-                      error={errors[field.key]}
-                      hint="Use the full public HTTPS link."
-                    >
-                      <input
-                        id={field.key}
-                        type="url"
-                        maxLength={300}
-                        value={form[field.key]}
-                        onChange={(e) => update(field.key, e.target.value)}
-                        placeholder={field.placeholder}
-                        className={`${inputCls} ${errors[field.key] ? inputBad : inputOk}`}
-                      />
-                    </Field>
-                  ))}
-                </div>
+                <WebsitePagesEditor />
               </Section>
-
+              {/* URL Redirects */}
+              <Section
+                id="redirects"
+                icon={<GlobeIcon />}
+                tint="#e4f1e8"
+                color="#3f6b5a"
+                title="URL Redirects"
+                text="Manage old URLs, permanent redirects and temporary redirects."
+              >
+                <UrlRedirectManager />
+              </Section>
               {/* Account */}
               <Section
                 id="account"
@@ -716,3 +923,4 @@ export default function SettingsPage() {
     </div>
   );
 }
+
