@@ -61,13 +61,13 @@ export default function AdSlot({ placement }: { placement: Placement }) {
       <div className="h-[3px] w-full bg-gradient-to-r from-[#6f9a86] via-[#e8b88a] to-[#3f6b5a]" />
 
       <div className={placement === "sidebar" ? "grid grid-cols-1" : "grid grid-cols-1 sm:grid-cols-[minmax(190px,0.8fr)_1.2fr]"}>
-        <div className={`relative overflow-hidden bg-[#eaf2ec] ${placement === "sidebar" ? "h-[85px] min-h-0" : "min-h-[190px] sm:min-h-[230px]"}`}>
+        <div className={placement === "sidebar" ? "bg-[#eaf2ec]" : "relative overflow-hidden bg-[#eaf2ec] min-h-[190px] sm:min-h-[230px]"}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={ad.imageUrl}
             alt=""
             loading="lazy"
-            className="absolute inset-0 h-full w-full object-cover"
+            className={placement === "sidebar" ? "block h-auto w-full object-contain" : "absolute inset-0 h-full w-full object-cover"}
           />
         </div>
 

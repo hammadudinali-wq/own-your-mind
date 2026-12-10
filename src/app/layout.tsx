@@ -25,6 +25,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: settings.seoTitle,
     description: settings.seoDescription,
+    alternates: {
+      canonical: new URL("/", settings.canonicalBaseUrl).toString(),
+    },
     verification: settings.googleSearchConsoleVerification
       ? { google: settings.googleSearchConsoleVerification }
       : undefined,
@@ -35,7 +38,6 @@ export async function generateMetadata(): Promise<Metadata> {
       googleBot: {
         index: false,
         follow: false,
-        noimageindex: true,
       },
     },
   };

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
-import { requireAdminSession } from "@/lib/admin-session";
+import { requireRoleSession } from "@/lib/admin-session";
 import { FieldValue } from "firebase-admin/firestore";
 
 function makeSlug(value: string) {
@@ -9,14 +9,29 @@ function makeSlug(value: string) {
     .replace(/^-|-$/g, "");
 }
 
-async function authorize() {
-  const session = await requireAdminSession();
+function normalizeAuthorLink(value: unknown): string | null {
+  const raw = String(value ?? "").trim();
+  if (!raw) return null;
+  const candidate = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  try {
+    const parsed = new URL(candidate);
+    if ((parsed.protocol === "https:" || parsed.protocol === "http:") && parsed.hostname && !/\s/.test(parsed.hostname)) {
+      return parsed.href;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+async function authorize(roles: ("administrator" | "editor" | "author")[]) {
+  const session = await requireRoleSession(roles);
   return Boolean(session);
 }
 
 export async function GET() {
   try {
-    if (!(await authorize())) {
+    if (!(await authorize(["administrator", "editor", "author"]))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
@@ -35,19 +50,20 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    if (!(await authorize())) {
+    if (!(await authorize(["administrator", "editor"]))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
     const body = await request.json();
     const name = String(body.name || "").trim();
+    const link = normalizeAuthorLink(body.link ?? body.authorLink);
     const email = String(body.email || "").trim();
     const bio = String(body.bio || "").trim();
     const image = String(body.image || "").trim();
 
-    if (!name || !email || !bio) {
+    if (!name || !link) {
       return NextResponse.json(
-        { error: "Name, email and bio are required" },
+        { error: "Author name and a valid author link are required" },
         { status: 400 }
       );
     }
@@ -64,7 +80,7 @@ export async function POST(request: NextRequest) {
     }
 
     const ref = await adminDb.collection("authors").add({
-      name, email, bio, image, slug,
+      name, link, email, bio, image, slug,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
@@ -78,20 +94,21 @@ export async function POST(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    if (!(await authorize())) {
+    if (!(await authorize(["administrator", "editor"]))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
     const body = await request.json();
     const id = String(body.id || "").trim();
     const name = String(body.name || "").trim();
+    const link = normalizeAuthorLink(body.link ?? body.authorLink);
     const email = String(body.email || "").trim();
     const bio = String(body.bio || "").trim();
     const image = String(body.image || "").trim();
 
-    if (!id || !name || !email || !bio) {
+    if (!id || !name || !link) {
       return NextResponse.json(
-        { error: "Author ID, name, email and bio are required" },
+        { error: "Author ID, name and a valid author link are required" },
         { status: 400 }
       );
     }
@@ -115,7 +132,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     await ref.update({
-      name, email, bio, image, slug,
+      name, link, email, bio, image, slug,
       updatedAt: FieldValue.serverTimestamp(),
     });
 
@@ -128,7 +145,7 @@ export async function PATCH(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    if (!(await authorize())) {
+    if (!(await authorize(["administrator", "editor"]))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 

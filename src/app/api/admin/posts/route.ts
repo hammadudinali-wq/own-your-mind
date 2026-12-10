@@ -3,13 +3,14 @@ import { adminDb } from "@/lib/firebase-admin";
 import { requireAdminSession, requireRoleSession } from "@/lib/admin-session";
 
 const COLLECTION = "posts";
-type PostStatus = "draft" | "pending" | "published";
+type PostStatus = "draft" | "pending" | "published" | "trash";
+type EditablePostStatus = Exclude<PostStatus, "trash">;
 type PostInput = {
-  author: { id: string; name: string; email: string; slug: string; bio: string; image: string };
+  author: { id: string; name: string; link: string; email: string; slug: string; bio: string; image: string };
   title: string; slug: string; excerpt: string; content: Record<string, unknown>;
   categoryId: string; category: string; categorySlug: string;
   featuredImage: { url: string; altText: string; caption: string } | null;
-  tags: string[]; seoTitle: string; seoDescription: string; status: PostStatus;
+  tags: string[]; seoTitle: string; seoDescription: string; status: EditablePostStatus;
 };
 function text(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -50,7 +51,7 @@ function parseInput(body: Record<string, unknown>) {
   const rawTags = Array.isArray(body.tags) ? body.tags : [];
   const tags = Array.from(new Set(rawTags.filter((tag): tag is string => typeof tag === "string")
     .map((tag) => tag.trim().slice(0, 40)).filter(Boolean))).slice(0, 20);
-  const status: PostStatus = body.status === "published" ? "published" : body.status === "pending" ? "pending" : "draft";
+  const status: EditablePostStatus = body.status === "published" ? "published" : body.status === "pending" ? "pending" : "draft";
   const rawAuthor = body.author && typeof body.author === "object" ? body.author as Record<string, unknown> : {};
   return {
     ok: true as const,
@@ -58,7 +59,7 @@ function parseInput(body: Record<string, unknown>) {
       title, slug, excerpt: text(body.excerpt, 500), content: rawContent as Record<string, unknown>,
       categoryId: text(body.categoryId, 200), category: text(body.category, 80), categorySlug: text(body.categorySlug, 100),
       author: {
-        id: text(rawAuthor.id, 200), name: text(rawAuthor.name, 100), email: text(rawAuthor.email, 200),
+        id: text(rawAuthor.id, 200), name: text(rawAuthor.name, 100), link: text(rawAuthor.link, 2000), email: text(rawAuthor.email, 200),
         slug: text(rawAuthor.slug, 180), bio: text(rawAuthor.bio, 500), image: text(rawAuthor.image, 2000),
       },
       featuredImage, tags, seoTitle: text(body.seoTitle, 180),
@@ -78,7 +79,7 @@ function dateIso(value: unknown): string | null {
 }
 function toPost(data: Record<string, unknown>, id: string) {
   const authorData = data.author && typeof data.author === "object" ? data.author as Record<string, unknown> : null;
-  const status: PostStatus = data.status === "published" ? "published" : data.status === "pending" ? "pending" : "draft";
+  const status: PostStatus = data.trashed === true || data.status === "trash" ? "trash" : data.status === "published" ? "published" : data.status === "pending" ? "pending" : "draft";
   return {
     id, title: text(data.title, 180), slug: text(data.slug, 180), excerpt: text(data.excerpt, 500),
     content: data.content ?? {}, categoryId: text(data.categoryId, 200), category: text(data.category, 80),
@@ -86,10 +87,10 @@ function toPost(data: Record<string, unknown>, id: string) {
     tags: Array.isArray(data.tags) ? data.tags : [], seoTitle: text(data.seoTitle, 180),
     seoDescription: text(data.seoDescription, 300),
     author: authorData ? {
-      id: text(authorData.id, 200), name: text(authorData.name, 100), email: text(authorData.email, 200),
+      id: text(authorData.id, 200), name: text(authorData.name, 100), link: text(authorData.link, 2000), email: text(authorData.email, 200),
       slug: text(authorData.slug, 180), bio: text(authorData.bio, 500), image: text(authorData.image, 2000),
     } : null,
-    authorId: text(data.authorId, 200), status,
+    authorId: text(data.authorId, 200), status, trashed: status === "trash" || data.trashed === true,
     createdAt: dateIso(data.createdAt), updatedAt: dateIso(data.updatedAt), publishedAt: dateIso(data.publishedAt),
   };
 }
@@ -167,6 +168,42 @@ export async function PATCH(request: NextRequest) {
   if (!body) return fail("Invalid request.", 415);
   const id = text(body.id, 200);
   if (!id) return fail("Article ID is required.");
+
+  if (body.action === "restore") {
+    if (user.role !== "administrator" && user.role !== "editor") {
+      return forbidden("Editor access is required to restore articles.");
+    }
+
+    try {
+      const ref = adminDb.collection(COLLECTION).doc(id);
+      const doc = await ref.get();
+      if (!doc.exists) return fail("Article not found.", 404);
+
+      const oldData = doc.data()!;
+      if (oldData.trashed !== true && oldData.status !== "trash") {
+        return fail("This article is not in Trash.", 400);
+      }
+
+      const previousStatus = oldData.trashedFromStatus;
+      const restoredStatus: EditablePostStatus =
+        previousStatus === "published" ? "published" :
+        previousStatus === "pending" ? "pending" : "draft";
+
+      await ref.update({
+        status: restoredStatus,
+        trashed: false,
+        trashedAt: null,
+        trashedFromStatus: null,
+        updatedAt: new Date(),
+      });
+
+      return NextResponse.json({ success: true, status: restoredStatus });
+    } catch (error) {
+      console.error("Restore article failed:", error);
+      return fail("Could not restore the article.", 500);
+    }
+  }
+
   const parsed = parseInput(body);
   if (!parsed.ok) return fail(parsed.error);
   try {
@@ -199,18 +236,48 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const user = await requireAdminSession();
-  if (!user) return forbidden("Administrator access required.");
+  const user = await requireRoleSession(["administrator", "editor"]);
+  if (!user) return forbidden("Editor access required.");
+
   const id = text(request.nextUrl.searchParams.get("id"), 200);
   if (!id) return fail("Article ID is required.");
+
+  const permanent = request.nextUrl.searchParams.get("permanent") === "1";
+
   try {
     const ref = adminDb.collection(COLLECTION).doc(id);
     const doc = await ref.get();
     if (!doc.exists) return fail("Article not found.", 404);
-    await ref.delete();
-    return NextResponse.json({ success: true });
+
+    const data = doc.data()!;
+
+    if (permanent) {
+      if (data.trashed !== true && data.status !== "trash") {
+        return fail("Only articles in Trash can be permanently deleted.", 400);
+      }
+
+      await ref.delete();
+      return NextResponse.json({ success: true, permanentlyDeleted: true });
+    }
+
+    if (data.trashed === true || data.status === "trash") {
+      return fail("This article is already in Trash.", 400);
+    }
+
+    await ref.update({
+      trashed: true,
+      trashedFromStatus:
+        data.status === "published" || data.status === "pending"
+          ? data.status
+          : "draft",
+      status: "trash",
+      trashedAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    return NextResponse.json({ success: true, trashed: true });
   } catch (error) {
     console.error("DELETE posts failed:", error);
-    return fail("Could not delete the article.", 500);
+    return fail("Could not update the article.", 500);
   }
 }

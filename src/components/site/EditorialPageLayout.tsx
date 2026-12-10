@@ -53,20 +53,12 @@ export default function EditorialPageLayout({
     <main className="min-h-screen overflow-x-clip bg-[#F7F3E8] text-[#173B32]">
       <HomeNavbar />
 
-      <header className="relative isolate overflow-hidden bg-[#104D45] px-6 pb-20 pt-24 lg:px-10 lg:pb-24 lg:pt-28">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-32 -top-28 -z-10 h-[420px] w-[420px] rounded-full bg-[#dce9df]/20 blur-[100px]"
-        />
+      <header className="relative isolate overflow-hidden bg-[#154C39] px-6 pb-20 pt-24 lg:px-10 lg:pb-24 lg:pt-28">
 
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-32 -left-24 -z-10 h-[320px] w-[320px] rounded-full bg-[#f0dfce]/15 blur-[100px]"
-        />
 
         <div className="relative mx-auto max-w-7xl">
           <div className="mx-auto max-w-4xl text-center">
-            <div className="mb-7 inline-flex items-center gap-3 rounded-full border border-[#8ACFB4]/30 bg-[#8ACFB4]/10 px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.24em] text-[#8ACFB4]">
+            <div className="mb-7 inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-[#8ACFB4]/30 bg-[#8ACFB4]/10 px-3 py-2.5 text-center text-[9px] font-bold uppercase tracking-[0.14em] text-[#8ACFB4] sm:px-5 sm:text-[10px] sm:tracking-[0.24em]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#F27D68]" />
               {eyebrow}
             </div>

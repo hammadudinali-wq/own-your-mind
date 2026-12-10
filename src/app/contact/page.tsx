@@ -89,8 +89,6 @@ const [errorMessage, setErrorMessage] = useState("");
 
       {/* Hero */}
       <section className="relative px-6 pb-16 pt-20 lg:px-10 lg:pb-24 lg:pt-28">
-        <div className="pointer-events-none absolute -right-32 -top-28 h-[420px] w-[420px] rounded-full bg-[#dce9df]/70 blur-[100px]" />
-        <div className="pointer-events-none absolute -left-32 bottom-0 h-[300px] w-[300px] rounded-full bg-[#f0dfce]/60 blur-[100px]" />
 
         <div className="relative mx-auto max-w-7xl">
           <div className="mx-auto max-w-3xl text-center">

@@ -53,6 +53,7 @@ export async function GET() {
     return NextResponse.json({
       users: users.map((user) => ({
         uid: user.uid,
+        isCurrentUser: user.uid === admin.uid,
         email: user.email ?? null,
         displayName: user.displayName ?? null,
         disabled: user.disabled,
@@ -219,6 +220,75 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       { error: "Could not create the account or update its role. Check Firebase Admin configuration." },
+      { status: 500 }
+    );
+  }
+}
+export async function DELETE(request: NextRequest) {
+  const admin = await requireAdminSession();
+
+  if (!admin) {
+    return NextResponse.json(
+      { error: "Administrator access required." },
+      { status: 403 }
+    );
+  }
+
+  try {
+    const body = await request.json().catch(() => null);
+    const uid =
+      typeof body?.uid === "string" ? body.uid.trim() : "";
+
+    if (!uid || uid.length > 128) {
+      return NextResponse.json(
+        { error: "A valid user ID is required." },
+        { status: 400 }
+      );
+    }
+
+    if (uid === admin.uid) {
+      return NextResponse.json(
+        { error: "You cannot delete your own account." },
+        { status: 400 }
+      );
+    }
+
+    const target = await adminAuth.getUser(uid);
+
+    if (getRole(target) === "administrator") {
+      const allUsers = await getAllUsers();
+      const administratorCount = allUsers.filter(
+        (user) => getRole(user) === "administrator"
+      ).length;
+
+      if (administratorCount <= 1) {
+        return NextResponse.json(
+          { error: "The last Administrator cannot be deleted." },
+          { status: 400 }
+        );
+      }
+    }
+
+    await adminAuth.deleteUser(uid);
+
+    return NextResponse.json({
+      success: true,
+      message: "User account and assigned role deleted successfully.",
+    });
+  } catch (error) {
+    const code = (error as { code?: string })?.code;
+
+    if (code === "auth/user-not-found") {
+      return NextResponse.json(
+        { error: "User account was not found." },
+        { status: 404 }
+      );
+    }
+
+    console.error("User deletion failed:", error);
+
+    return NextResponse.json(
+      { error: "Could not delete the user account." },
       { status: 500 }
     );
   }

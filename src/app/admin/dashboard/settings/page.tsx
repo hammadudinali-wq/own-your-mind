@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -42,7 +42,7 @@ const emptySettings: Settings = {
   tagline: "",
   description: "",
   contactEmail: "",
-  canonicalBaseUrl: "https://own-your-mind.vercel.app",
+  canonicalBaseUrl: "https://ownyourminds.com",
   googleAnalyticsId: "",
   googleSearchConsoleVerification: "",
   seoTitle: "",
@@ -485,7 +485,7 @@ export default function SettingsPage() {
               href="/admin/dashboard"
               className="rounded-full border border-white/40 bg-white/10 px-6 py-3 text-[14px] font-semibold text-white backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:bg-white/20"
             >
-              â†
+              ←
             </Link>
           </div>
         </section>
@@ -627,7 +627,7 @@ export default function SettingsPage() {
                     maxLength={300}
                     value={form.canonicalBaseUrl}
                     onChange={(e) => update("canonicalBaseUrl", e.target.value)}
-                    placeholder="https://own-your-mind.vercel.app"
+                    placeholder="https://ownyourminds.com"
                     className={`${inputCls} ${errors.canonicalBaseUrl ? inputBad : inputOk}`}
                   />
                 </Field>

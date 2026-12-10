@@ -34,11 +34,11 @@ function Svg({ children, size = 18 }: { children: ReactNode; size?: number }) {
 
 function LeafLogo() {
   return (
-    <div className="flex shrink-0 items-center gap-3">
+    <div className="flex shrink-0 items-center gap-2 sm:gap-3">
       <img
         src="/header-gemini-logo.jpeg"
         alt="OWN YOUR MIND"
-        className="h-[58px] w-[58px] shrink-0 rounded-full object-cover"
+        className="h-10 w-10 shrink-0 rounded-full object-cover sm:h-12 sm:w-12"
       />
       <span className="brand-wordmark">OWN YOUR MIND</span>
     </div>
@@ -96,9 +96,9 @@ export default function SiteHeader({ active }: { active?: string }) {
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#e6e9df] bg-[#fcfaf6]/95 backdrop-blur">
-      <div className="mx-auto flex max-w-[1240px] items-center justify-between px-4 py-3.5">
-        <Link href="/" className="flex items-center gap-3">
+    <header className="sticky top-0 z-40 border-b border-[#e6e9df] bg-[#fcfaf6]/95 shadow-none backdrop-blur-none">
+      <div className="mx-auto flex max-w-[1240px] items-center justify-between px-3 py-3.5 sm:px-4">
+        <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-3">
           <LeafLogo />
           <span className="sr-only">{siteSettings.siteName}</span>
         </Link>
@@ -111,11 +111,13 @@ export default function SiteHeader({ active }: { active?: string }) {
               <Link
                 key={l.label}
                 href={l.href}
-                className={`relative text-[14px] font-semibold transition-colors hover:text-[#1f3d34] ${
-                  isActive
-                    ? "text-[#1f3d34] after:absolute after:-bottom-1.5 after:left-0 after:h-0.5 after:w-full after:rounded-full after:bg-[#b9825a]"
-                    : "text-[#3a4f45]"
-                }`}
+                className={l.label === "Contact Us"
+                  ? "whitespace-nowrap rounded-full bg-[#1F3D34] px-5 py-2 text-[14px] font-semibold text-white transition-colors duration-300 hover:bg-[#1F3D34] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C66A32] focus-visible:ring-offset-2"
+                  : `relative text-[14px] font-semibold transition-colors hover:text-[#1f3d34] ${
+                      isActive
+                        ? "text-[#1f3d34] after:absolute after:-bottom-1.5 after:left-0 after:h-0.5 after:w-full after:rounded-full after:bg-[#b9825a]"
+                        : "text-[#3a4f45]"
+                    }`}
               >
                 {l.label}
               </Link>
@@ -128,7 +130,7 @@ export default function SiteHeader({ active }: { active?: string }) {
           onClick={() => setOpen(!open)}
           aria-label="Menu"
           aria-expanded={open}
-          className="text-[#1f3d34] lg:hidden"
+          className="shrink-0 rounded-full p-2 text-[#1f3d34] lg:hidden"
         >
           <Svg size={26}>
             <line x1="3" y1="6" x2="21" y2="6" />
@@ -145,7 +147,7 @@ export default function SiteHeader({ active }: { active?: string }) {
               key={l.label}
               href={l.href}
               onClick={() => setOpen(false)}
-              className={l.label === "Contact Us" ? "block rounded-full border border-[#e8b88a]/70 bg-[#e8b88a] px-4 py-3 text-center text-[15px] font-bold text-[#1f3d34] hover:bg-[#f1c99f]" : "block rounded-xl px-4 py-3 text-[15px] font-semibold text-[#22312c] hover:bg-[#eaf2ec]"}
+              className={l.label === "Contact Us" ? "block whitespace-nowrap rounded-full bg-[#1F3D34] px-5 py-3 text-center text-[15px] font-semibold text-white transition-colors duration-300 hover:bg-[#1F3D34]" : "block rounded-xl px-4 py-3 text-[15px] font-semibold text-[#22312c] hover:bg-[#eaf2ec]"}
             >
               {l.label}
             </Link>

@@ -8,16 +8,6 @@ const DEFAULT_ROBOTS = [
   "Disallow: /api",
 ].join("\n");
 
-function getSiteUrl(): string {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-
-  try {
-    return new URL(configured || "http://localhost:3000").origin;
-  } catch {
-    return "http://localhost:3000";
-  }
-}
-
 export async function GET() {
   let content = DEFAULT_ROBOTS;
 
@@ -32,9 +22,13 @@ export async function GET() {
     console.error("Could not load Robots.txt settings:", error);
   }
 
-  if (!/^\s*Sitemap\s*:/im.test(content)) {
-    content += `\nSitemap: ${getSiteUrl()}/sitemap.xml`;
-  }
+  content = content
+    .split(/\r?\n/)
+    .filter((line) => !/^\s*Sitemap\s*:/i.test(line))
+    .join("\n")
+    .trim();
+
+  content += "\nSitemap: https://ownyourminds.com/sitemap.xml";
 
   return new NextResponse(`${content.trim()}\n`, {
     status: 200,

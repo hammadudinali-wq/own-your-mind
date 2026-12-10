@@ -198,7 +198,7 @@ const filtered = useMemo(() => {
   return (
     <>
       {/* Page banner */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#16322a] via-[#3f6b5a] to-[#6f9a86] pb-28 pt-16 text-center text-white">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#16322a] via-[#3f6b5a] to-[#6f9a86] pb-16 pt-16 text-center text-white">
         <div
           className="pointer-events-none absolute inset-0 opacity-60"
           style={{
@@ -212,7 +212,7 @@ const filtered = useMemo(() => {
         <div className="relative mx-auto max-w-[860px] px-4">
           <nav
             aria-label="Breadcrumb"
-            className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-2 text-[13px] font-semibold uppercase tracking-[0.2em] text-white/90 backdrop-blur-sm"
+            className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-full border border-white/25 bg-white/10 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-white/90 backdrop-blur-sm sm:gap-2 sm:px-5 sm:text-[13px] sm:tracking-[0.2em]"
           >
             <Link href="/" className="transition-colors hover:text-[#F4C7A1]">
               Home
@@ -239,13 +239,13 @@ const filtered = useMemo(() => {
       </section>
 
       {/* Filters + grid */}
-      <section id="results" className="scroll-mt-24 pb-24 pt-6">
+      <section id="results" className="scroll-mt-24 pb-16 pt-4">
         <div className="mx-auto max-w-[1240px] px-4">
           {!noPostsAtAll && (
             <>
 
               {/* Result info */}
-              <div className="mb-8 mt-8 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-4">
+              <div className="mb-6 mt-3 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-4">
                 <p className="text-[14px] text-[var(--muted)]">
                   {filtered.length === 0 ? (
                     "No articles to show"

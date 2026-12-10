@@ -12,6 +12,7 @@ type UserRecord = {
   role: Role | null;
   createdAt: string;
   lastSignInAt: string | null;
+  isCurrentUser: boolean;
 };
 
 const roleLabels: Record<Role, string> = {
@@ -30,6 +31,7 @@ export default function UsersPage() {
   const [success, setSuccess] = useState("");
   const [inviteLink, setInviteLink] = useState("");
   const [copied, setCopied] = useState(false);
+  const [deletingUid, setDeletingUid] = useState<string | null>(null);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -97,6 +99,46 @@ export default function UsersPage() {
     }
   }
 
+  async function deleteUser(user: UserRecord) {
+    if (user.isCurrentUser) {
+      setError("You cannot delete your own account.");
+      return;
+    }
+
+    const identity = user.email || user.uid;
+
+    const confirmed = window.confirm(
+      `Permanently delete ${identity}? Their account and website access will be removed. This cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    setError("");
+    setSuccess("");
+    setDeletingUid(user.uid);
+
+    try {
+      const response = await fetch("/api/admin/users", {
+        method: "DELETE",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uid: user.uid }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Could not delete user.");
+      }
+
+      setSuccess(data.message || "User deleted successfully.");
+      await loadUsers();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete user.");
+    } finally {
+      setDeletingUid(null);
+    }
+  }
   async function copyInviteLink() {
     try {
       await navigator.clipboard.writeText(inviteLink);
@@ -242,6 +284,7 @@ export default function UsersPage() {
                     <th className="px-6 py-4 font-semibold">Role</th>
                     <th className="px-6 py-4 font-semibold">Account</th>
                     <th className="px-6 py-4 font-semibold">Last Sign In</th>
+                    <th className="px-6 py-4 font-semibold">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -271,6 +314,22 @@ export default function UsersPage() {
                       </td>
                       <td className="px-6 py-4 text-xs text-[#849084]">
                         {user.lastSignInAt || "Never"}
+                      </td>
+                      <td className="px-6 py-4">
+                        {user.isCurrentUser ? (
+                          <span className="text-xs font-medium text-[#849084]">
+                            Current account
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => void deleteUser(user)}
+                            disabled={deletingUid !== null}
+                            className="rounded-lg border border-[#e7caca] px-3 py-2 text-xs font-semibold text-[#a33d3d] transition hover:bg-[#fff1f1] disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {deletingUid === user.uid ? "Deleting..." : "Delete"}
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}

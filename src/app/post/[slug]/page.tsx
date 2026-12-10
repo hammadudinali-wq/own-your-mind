@@ -218,7 +218,7 @@ function renderText(
                     rel: "noopener noreferrer",
                   }
                 : {})}
-              className="font-semibold text-[var(--sage-dark)] underline decoration-[#b9825a] underline-offset-4 transition-colors hover:text-[var(--coffee)]"
+              className="font-semibold text-[#468f93] transition-colors hover:text-[#37777b]"
             >
               {element}
             </a>
@@ -322,7 +322,7 @@ function renderNode(
           <h2
             key={key}
             id={headingId}
-            className="mb-5 mt-14 scroll-mt-28  pb-4 font-serif text-[25px] font-bold leading-[1.3] text-[var(--forest)] md:text-[28px]"
+            className="mb-5 mt-10 scroll-mt-28  pb-4 font-serif text-[25px] font-bold leading-[1.3] text-[var(--forest)] md:text-[28px]"
           >
             {kids}
           </h2>
@@ -334,7 +334,7 @@ function renderNode(
           <h3
             key={key}
             id={headingId}
-            className="mb-4 mt-11 scroll-mt-28 font-serif text-[21px] font-bold leading-[1.35] text-[var(--forest)] md:text-[23px]"
+            className="mb-4 mt-8 scroll-mt-28 font-serif text-[21px] font-bold leading-[1.35] text-[var(--forest)] md:text-[23px]"
           >
             {kids}
           </h3>
@@ -345,7 +345,7 @@ function renderNode(
         <h4
           key={key}
           id={headingId}
-          className="mb-3 mt-9 scroll-mt-28 font-serif text-[21px] font-bold leading-snug text-[var(--forest)] md:text-[23px]"
+          className="mb-3 mt-6 scroll-mt-28 font-serif text-[21px] font-bold leading-snug text-[var(--forest)] md:text-[23px]"
         >
           {kids}
         </h4>
@@ -356,7 +356,7 @@ function renderNode(
       return (
         <ul
           key={key}
-          className="mb-7 ml-6 list-disc space-y-3 text-[18px] font-normal leading-[1.8] text-[#333333] marker:text-[#b9825a]"
+          className="mb-6 ml-6 list-disc space-y-3 text-[18px] font-normal leading-[1.8] text-[#333333] marker:text-[#b9825a]"
         >
           {kids}
         </ul>
@@ -366,7 +366,7 @@ function renderNode(
       return (
         <ol
           key={key}
-          className="mb-7 ml-6 list-decimal space-y-3 text-[18px] font-normal leading-[1.8] text-[#333333] marker:font-bold marker:text-[#b9825a]"
+          className="mb-6 ml-6 list-decimal space-y-3 text-[18px] font-normal leading-[1.8] text-[#333333] marker:font-bold marker:text-[#b9825a]"
         >
           {kids}
         </ol>
@@ -412,8 +412,11 @@ function renderNode(
 
     case "table":
       return (
-        <div key={key} className="my-9 w-full overflow-x-auto rounded-2xl border border-[#dfe7e1] bg-white shadow-sm">
-          <table className="w-full min-w-[520px] border-collapse text-left text-[15px] leading-relaxed text-[#333333]">
+        <div
+          key={key}
+          className="editorial-table my-10 w-full min-w-0 max-w-full overflow-x-auto"
+        >
+          <table className="w-full min-w-0 max-w-full box-border table-fixed border-collapse text-left">
             <tbody>{kids}</tbody>
           </table>
         </div>
@@ -421,7 +424,7 @@ function renderNode(
 
     case "tableRow":
       return (
-        <tr key={key} className="border-b border-[#e5ebe5] last:border-b-0">
+        <tr key={key}>
           {kids}
         </tr>
       );
@@ -433,7 +436,6 @@ function renderNode(
           colSpan={Number(node.attrs?.colspan ?? 1)}
           rowSpan={Number(node.attrs?.rowspan ?? 1)}
           scope="col"
-          className="border-b border-[#dfe7e1] bg-[#eaf2ec] px-5 py-4 text-left font-semibold text-[#1f3d34]"
         >
           {kids}
         </th>
@@ -445,7 +447,6 @@ function renderNode(
           key={key}
           colSpan={Number(node.attrs?.colspan ?? 1)}
           rowSpan={Number(node.attrs?.rowspan ?? 1)}
-          className="border-b border-r border-[#e5ebe5] px-5 py-4 align-top last:border-r-0"
         >
           {kids}
         </td>
@@ -731,7 +732,7 @@ async function ArticleContent({
 
         {/* EDITORIAL HERO */}
         <section className="relative border-b border-[#dfe7e1]">
-          <div className="pointer-events-none absolute -right-40 top-0 h-[440px] w-[440px] rounded-full bg-[#eaf2ec] opacity-80 blur-3xl" />
+          <div className="pointer-events-none absolute -right-40 top-0 hidden h-[440px] w-[440px] rounded-full bg-[#eaf2ec] opacity-80 blur-3xl lg:block" />
 
           <div className="relative mx-auto max-w-[1240px] px-5 pb-3 pt-8 sm:px-8 md:pb-4 md:pt-12">
             <nav aria-label="Breadcrumb" className="mb-12 flex flex-wrap items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7a8981]">
@@ -837,7 +838,7 @@ async function ArticleContent({
         </div>
 
         {/* ARTICLE READING EXPERIENCE */}
-        <section className="mx-auto max-w-[1440px] px-5 pt-2 pb-12 sm:px-8 sm:pt-3 sm:pb-20 md:pt-4">
+        <section className="mx-auto max-w-[1440px] px-5 pt-2 pb-10 sm:px-8 sm:pt-3 sm:pb-16 md:pt-4">
           <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[200px_minmax(0,740px)_200px] lg:justify-center lg:gap-10">
 
             {/* DESKTOP TABLE OF CONTENTS */}
@@ -848,17 +849,17 @@ async function ArticleContent({
               <article className="article-content mx-auto w-full max-w-[740px]">
                 {post.content ? (
                   <div className="
-                    [&>p]:mb-7 [&>p]:font-serif [&>p]:text-[18px] [&>p]:leading-[2] [&>p]:text-[#394840]
-                    [&>h2]:mb-5 [&>h2]:mt-[3.4rem] [&>h2]:pb-3 [&>h2]:font-serif [&>h2]:text-[30px] [&>h2]:font-semibold [&>h2]:leading-[1.2] [&>h2]:tracking-[-0.025em] [&>h2]:text-[#1f3d34] md:[&>h2]:text-[36px]
-                    [&>h3]:mb-4 [&>h3]:mt-10 [&>h3]:font-serif [&>h3]:text-[24px] [&>h3]:font-semibold [&>h3]:leading-tight [&>h3]:text-[#3f6b5a]
-                    [&>h4]:mb-3 [&>h4]:mt-8 [&>h4]:font-serif [&>h4]:text-xl [&>h4]:font-semibold [&>h4]:text-[#1f3d34]
-                    [&>ul]:mb-8 [&>ul]:list-disc [&>ul]:space-y-3 [&>ul]:pl-7 [&>ul]:text-[17px] [&>ul]:leading-[1.9] [&>ul]:text-[#394840]
-                    [&>ol]:mb-8 [&>ol]:list-decimal [&>ol]:space-y-3 [&>ol]:pl-7 [&>ol]:text-[17px] [&>ol]:leading-[1.9] [&>ol]:text-[#394840]
+                    [&>p]:mb-6 [&>p]:font-serif [&>p]:text-[18px] [&>p]:leading-[2] [&>p]:text-[#394840]
+                    [&>h2]:mb-5 [&>h2]:mt-10 [&>h2]:pb-3 [&>h2]:font-serif [&>h2]:text-[30px] [&>h2]:font-semibold [&>h2]:leading-[1.2] [&>h2]:tracking-[-0.025em] [&>h2]:text-[#1f3d34] md:[&>h2]:text-[36px]
+                    [&>h3]:mb-4 [&>h3]:mt-8 [&>h3]:font-serif [&>h3]:text-[24px] [&>h3]:font-semibold [&>h3]:leading-tight [&>h3]:text-[#3f6b5a]
+                    [&>h4]:mb-3 [&>h4]:mt-6 [&>h4]:font-serif [&>h4]:text-xl [&>h4]:font-semibold [&>h4]:text-[#1f3d34]
+                    [&>ul]:mb-6 [&>ul]:list-disc [&>ul]:space-y-3 [&>ul]:pl-7 [&>ul]:text-[17px] [&>ul]:leading-[1.9] [&>ul]:text-[#394840]
+                    [&>ol]:mb-6 [&>ol]:list-decimal [&>ol]:space-y-3 [&>ol]:pl-7 [&>ol]:text-[17px] [&>ol]:leading-[1.9] [&>ol]:text-[#394840]
                     [&_li]:pl-1 [&_strong]:font-bold [&_strong]:text-[#1f3d34]
                     [&_blockquote]:my-10 [&_blockquote]:border-l-[3px] [&_blockquote]:border-[#F4B183] [&_blockquote]:bg-[#eaf2ec] [&_blockquote]:px-7 [&_blockquote]:py-6 [&_blockquote]:font-serif [&_blockquote]:text-xl [&_blockquote]:italic [&_blockquote]:leading-[1.8] [&_blockquote]:text-[#3f6b5a]
-                    [&_a]:font-semibold [&_a]:text-[#3f6b5a] [&_a]:underline [&_a]:decoration-[#F4B183] [&_a]:underline-offset-4
+                    [&_a]:font-semibold [&_a]:text-[#468f93] [&_a:hover]:text-[#37777b]
                     [&_img]:my-10 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-2xl
-                    [&_table]:my-9 [&_table]:w-full [&_table]:border-collapse [&_table]:text-left [&_th]:bg-[#eaf2ec] [&_th]:p-3 [&_th]:text-sm [&_th]:font-bold [&_th]:text-[#1f3d34] [&_td]:border-b [&_td]:border-[#dfe7e1] [&_td]:p-3 [&_td]:text-sm [&_td]:leading-7
+                    
                   ">
                     {renderNodes(post.content.content, "c", true, keyTakeaways)}
                   </div>
@@ -892,7 +893,7 @@ async function ArticleContent({
             </div>
 
             {/* RIGHT SIDEBAR */}
-            <aside className="sticky top-6 hidden h-fit max-h-[calc(100vh-3rem)] min-w-0 self-start overflow-y-auto overscroll-contain pr-2 lg:block">
+            <aside className="sticky top-24 hidden h-fit min-w-0 self-start pr-2 lg:block">
               <div>
                 <AdSlot placement="sidebar" />
               </div>
@@ -954,8 +955,8 @@ export default function BlogPostPage({
     >
       <SiteHeader active="blogs" />
 
-      <div aria-hidden="true" className="pointer-events-none fixed -right-32 -top-28 z-0 h-[420px] w-[420px] rounded-full bg-[#dce9df]/70 blur-[100px]" />
-      <div aria-hidden="true" className="pointer-events-none fixed -left-32 bottom-0 z-0 h-[300px] w-[300px] rounded-full bg-[#f0dfce]/60 blur-[100px]" />
+      <div aria-hidden="true" className="pointer-events-none fixed -right-32 -top-28 z-0 hidden h-[420px] w-[420px] rounded-full bg-[#dce9df]/70 blur-[100px] lg:block" />
+      <div aria-hidden="true" className="pointer-events-none fixed -left-32 bottom-0 z-0 hidden h-[300px] w-[300px] rounded-full bg-[#f0dfce]/60 blur-[100px] lg:block" />
 
       <Suspense fallback={<ArticleSkeleton />}>
         <ArticleContent params={params} />

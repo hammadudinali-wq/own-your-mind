@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -262,13 +262,8 @@ function SidebarContent({
             .filter((item) =>
               role === "administrator" ||
               item.href === "/admin/dashboard" ||
-              item.href === "/admin/dashboard/posts"
-            )
-            .concat(
-              role === "administrator"
-                ? [{ label: "Users", href: "/admin/dashboard/users", icon: <PostsIcon /> }]
-                : []
-            )
+              item.href === "/admin/dashboard/posts" || (role === "author" && item.href === "/admin/dashboard/posts/new"))
+            .concat(role === "administrator" ? [{ label: "Users", href: "/admin/dashboard/users", icon: <PostsIcon /> }] : role === "author" ? [{ label: "New Article", href: "/admin/dashboard/posts/new", icon: <PlusIcon /> }] : [])
             .map((item) => {
             const active = isActive(pathname, item.href);
 
@@ -367,8 +362,8 @@ export default function DashboardShell({
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-[#e5eae4] bg-white/90 px-5 py-4 backdrop-blur sm:px-8 lg:px-10">
-          <div className="flex items-center gap-4">
+        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-[#e5eae4] bg-white/90 px-3 py-4 backdrop-blur sm:gap-4 sm:px-8 lg:px-10">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
             <button
               type="button"
               aria-label="Open menu"
@@ -383,22 +378,22 @@ export default function DashboardShell({
                 OWN YOUR MIND / Dashboard
               </p>
 
-              <h2 className="mt-0.5 font-serif text-[22px] font-bold leading-tight text-[#1f3d34] sm:text-[26px]">
+              <h2 className="mt-0.5 break-words font-serif text-[18px] font-bold leading-tight text-[#1f3d34] sm:text-[26px]">
                 {pageTitle(pathname)}
               </h2>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <Link
               href="/admin/dashboard/posts/new"
-              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-[#3f6b5a] to-[#1f3d34] px-5 py-2.5 text-[13px] font-bold text-white shadow-[0_14px_26px_-14px_rgba(31,61,52,0.8)] ring-1 ring-inset ring-white/15 transition-all hover:-translate-y-0.5 sm:text-sm"
+              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-[#3f6b5a] to-[#1f3d34] px-3 py-2.5 text-[12px] font-bold text-white shadow-[0_14px_26px_-14px_rgba(31,61,52,0.8)] sm:px-5 sm:text-[13px] ring-1 ring-inset ring-white/15 transition-all hover:-translate-y-0.5 sm:text-sm"
             >
               <PlusIcon />
               Create Article
             </Link>
 
-            <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#dce8de] bg-[#eaf2ec] text-sm font-bold text-[#3f6b5a]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#dce8de] bg-[#eaf2ec] text-sm font-bold text-[#3f6b5a] sm:h-11 sm:w-11">
               A
             </div>
           </div>

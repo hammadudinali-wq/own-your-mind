@@ -104,7 +104,7 @@ export default async function PodcastDetailPage({ params }: PageProps) {
               />
             ) : (
               <div className="flex h-full items-center justify-center text-7xl">
-                ðŸŽ™ï¸
+                🎙️
               </div>
             )}
           </div>

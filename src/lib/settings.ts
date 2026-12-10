@@ -31,7 +31,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   description:
     "Blogs, stories, quizzes and resources for mental and emotional wellbeing.",
   contactEmail: "",
-  canonicalBaseUrl: "https://own-your-mind.vercel.app",
+  canonicalBaseUrl: "https://ownyourminds.com",
   googleAnalyticsId: "",
   googleSearchConsoleVerification: "",
   seoTitle: "OWN YOUR MIND | Calm Reads for Restless Minds",

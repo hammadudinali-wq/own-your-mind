@@ -1,10 +1,10 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 type ContentType = "Article" | "Quiz" | "Personal Story" | "Podcast" | "Webinar";
-type Status = "published" | "draft" | "pending";
-type Filter = "all" | Status;
+type Status = "published" | "draft" | "pending" | "trash";
+type Filter = "all" | "published" | "pending" | "draft" | "trash";
 
 type ContentItem = {
   id: string;
@@ -53,6 +53,7 @@ function normalizeStatus(value: unknown): {
   label: string;
 } {
   const raw = asString(value, "draft").toLowerCase();
+  if (raw === "trash") return { status: "trash", label: "Trash" };
 
   if (["published", "approved", "active"].includes(raw)) {
     return { status: "published", label: "Published" };
@@ -93,7 +94,7 @@ function makeItem(
   const id = asString(raw.id);
   const title = asString(raw.title, "Untitled");
   const slug = asString(raw.slug);
-  const status = normalizeStatus(raw.status);
+  const status = normalizeStatus(raw.trashed === true ? "trash" : raw.status);
   const featured = raw.featuredImage as { altText?: unknown } | null;
 
   return {
@@ -171,58 +172,31 @@ export default function PostsPage() {
     setError("");
 
     try {
-      const [articles, quizzes, stories, podcasts, webinars] =
-        await Promise.all([
-          fetchCollection("/api/admin/posts", "posts"),
-          fetchCollection("/api/admin/quizzes", "quizzes"),
+      const articles = await fetchCollection("/api/admin/posts", "posts");
+
+      let combined: ContentItem[] = articles.map((item) =>
+        makeItem("Article", item, "/admin/dashboard/posts", "/blogs", true)
+      );
+
+      if (role !== "author") {
+        const results = await Promise.allSettled([
           fetchCollection("/api/admin/personal-stories", "stories"),
           fetchCollection("/api/admin/podcasts", "podcasts"),
           fetchCollection("/api/admin/webinars", "webinars"),
         ]);
 
-      const combined: ContentItem[] = [
-        ...articles.map((item) =>
-          makeItem(
-            "Article",
-            item,
-            "/admin/dashboard/posts",
-            "/blogs",
-            true
-          )
-        ),
-        ...quizzes.map((item) =>
-          makeItem(
-            "Quiz",
-            item,
-            "/admin/dashboard/quizzes",
-            "/quizzes"
-          )
-        ),
-        ...stories.map((item) =>
-          makeItem(
-            "Personal Story",
-            item,
-            "/admin/dashboard/personal-stories",
-            "/personal-stories"
-          )
-        ),
-        ...podcasts.map((item) =>
-          makeItem(
-            "Podcast",
-            item,
-            "/admin/dashboard/podcasts",
-            "/podcasts"
-          )
-        ),
-        ...webinars.map((item) =>
-          makeItem(
-            "Webinar",
-            item,
-            "/admin/dashboard/webinars",
-            "/webinars"
-          )
-        ),
-      ];
+        const [storiesResult, podcastsResult, webinarsResult] = results;
+        const stories = storiesResult.status === "fulfilled" ? storiesResult.value : [];
+        const podcasts = podcastsResult.status === "fulfilled" ? podcastsResult.value : [];
+        const webinars = webinarsResult.status === "fulfilled" ? webinarsResult.value : [];
+
+        combined = [
+          ...combined,
+          ...stories.map((item) => makeItem("Personal Story", item, "/admin/dashboard/personal-stories", "/personal-stories")),
+          ...podcasts.map((item) => makeItem("Podcast", item, "/admin/dashboard/podcasts", "/podcasts")),
+          ...webinars.map((item) => makeItem("Webinar", item, "/admin/dashboard/webinars", "/webinars")),
+        ];
+      }
 
       combined.sort((a, b) => {
         const first = new Date(a.updatedAt || a.createdAt || 0).getTime();
@@ -240,7 +214,7 @@ export default function PostsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [role]);
 
   useEffect(() => {
     void loadPosts();
@@ -266,60 +240,92 @@ export default function PostsPage() {
   const handleDelete = async (post: ContentItem) => {
     if (post.type !== "Article") return;
 
+    const permanent = post.status === "trash";
     const confirmed = window.confirm(
-      `Are you sure you want to delete "${post.title}"? This action cannot be undone.`
+      permanent
+        ? `Permanently delete "${post.title}"? This cannot be undone.`
+        : `Move "${post.title}" to Trash? You can restore it later.`
     );
 
     if (!confirmed) return;
-
     setDeletingId(post.key);
 
     try {
-      const response = await fetch(
-        `/api/admin/posts?id=${encodeURIComponent(post.id)}`,
-        { method: "DELETE" }
-      );
-
+      const url = `/api/admin/posts?id=${encodeURIComponent(post.id)}${permanent ? "&permanent=1" : ""}`;
+      const response = await fetch(url, {
+        method: "DELETE",
+        credentials: "include",
+      });
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Unable to delete this article.");
+        throw new Error(data.error || "Unable to update this article.");
       }
 
-      setPosts((current) =>
-        current.filter((item) => item.key !== post.key)
-      );
-
-      window.alert("Article deleted successfully.");
+      if (permanent) {
+        setPosts((current) => current.filter((item) => item.key !== post.key));
+        window.alert("Article permanently deleted.");
+      } else {
+        setPosts((current) => current.map((item) =>
+          item.key === post.key
+            ? {
+                ...item,
+                status: "trash",
+                statusLabel: "Trash",
+                updatedAt: new Date().toISOString(),
+              }
+            : item
+        ));
+        window.alert("Article moved to Trash.");
+      }
     } catch (err) {
-      window.alert(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong while deleting the article."
-      );
+      window.alert(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setDeletingId(null);
     }
   };
 
-  const publishedCount = posts.filter(
-    (post) => post.status === "published"
-  ).length;
+  const handleRestore = async (post: ContentItem) => {
+    if (post.type !== "Article" || post.status !== "trash") return;
 
-  const draftCount = posts.filter(
-    (post) => post.status === "draft"
-  ).length;
+    setDeletingId(post.key);
 
-  const pendingCount = posts.filter(
-    (post) => post.status === "pending"
-  ).length;
+    try {
+      const response = await fetch("/api/admin/posts", {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: post.id, action: "restore" }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to restore this article.");
+      }
+
+      await loadPosts();
+      window.alert("Article restored successfully.");
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Unable to restore this article.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const allCount = posts.filter((post) => post.status !== "trash").length;
+  const publishedCount = posts.filter((post) => post.status === "published").length;
+  const pendingCount = posts.filter((post) => post.status === "pending").length;
+  const draftCount = posts.filter((post) => post.status === "draft").length;
+  const trashCount = posts.filter((post) => post.status === "trash").length;
 
   const filteredPosts = useMemo(() => {
     const query = search.trim().toLowerCase();
 
     return posts.filter((post) => {
       const matchesFilter =
-        filter === "all" || post.status === filter;
+        filter === "all"
+          ? post.status !== "trash"
+          : post.status === filter;
 
       const matchesSearch =
         !query ||
@@ -333,10 +339,10 @@ export default function PostsPage() {
   }, [posts, search, filter]);
 
   const filters: { label: string; value: Filter; count: number }[] = [
-    { label: "All Posts", value: "all", count: posts.length },
+    { label: "All Posts", value: "all", count: allCount },
     { label: "Published", value: "published", count: publishedCount },
     { label: "Drafts", value: "draft", count: draftCount },
-    { label: "Pending Review", value: "pending", count: pendingCount },
+    { label: "Trash", value: "trash", count: trashCount },
   ];
 
   const renderActions = (post: ContentItem) => (
@@ -351,14 +357,21 @@ export default function PostsPage() {
           </a>
 
           {role !== "author" && (
-            <button
+            <>
+              {post.status === "trash" && (
+                <button type="button" onClick={() => void handleRestore(post)} disabled={deletingId === post.key} className="rounded-lg border border-[#b9d2c1] bg-[#e3ede7] px-3 py-2 text-xs font-bold text-[#154c39] transition hover:bg-[#d5e5da] disabled:opacity-50">
+                  Restore
+                </button>
+              )}
+<button
               type="button"
               onClick={() => void handleDelete(post)}
               disabled={deletingId === post.key}
               className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {deletingId === post.key ? "Deleting..." : "Delete"}
+              {deletingId === post.key ? "Working..." : post.status === "trash" ? "Delete permanently" : "Move to Trash"}
             </button>
+            </>
           )}
         </>
       ) : (
@@ -437,8 +450,8 @@ export default function PostsPage() {
                     onClick={() => setFilter(item.value)}
                     className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
                       filter === item.value
-                        ? "bg-[#263d32] text-white shadow-sm"
-                        : "bg-[#f4f6f2] text-[#718076] hover:bg-[#eaf0e8]"
+                        ? "bg-[#154c39] text-white shadow-sm"
+                        : "bg-[#e3ede7] text-[#154c39] hover:bg-[#d5e5da]"
                     }`}
                   >
                     {item.label}

@@ -1,4 +1,4 @@
-﻿
+
 "use client";
 import WebsiteHeading from "@/components/site/WebsiteHeading";
 import { memo, useEffect, useState } from "react";
@@ -415,12 +415,12 @@ const Header = memo(function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-[#dfe7e1]/80 bg-[#fbfaf6]/95 shadow-[0_8px_30px_-22px_rgba(31,61,52,0.45)] backdrop-blur-xl">
-      <div className="mx-auto flex min-h-[82px] max-w-[1380px] items-center justify-between gap-5 px-5 py-3 lg:px-10">
-        <Link href="/" className="group flex shrink-0 items-center gap-3">
+      <div className="mx-auto flex min-h-[82px] max-w-[1380px] items-center justify-between gap-2 px-3 py-3 sm:gap-5 sm:px-5 lg:px-10">
+        <Link href="/" className="group flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
           <img
             src="/header-gemini-logo.jpeg"
             alt="OWN YOUR MIND"
-            className="h-[58px] w-[58px] shrink-0 rounded-full object-cover"
+            className="h-10 w-10 shrink-0 rounded-full object-cover sm:h-[58px] sm:w-[58px]"
           />
           <span className="brand-wordmark">OWN YOUR MIND</span>
         </Link>
@@ -433,13 +433,15 @@ const Header = memo(function Header() {
               className={
                 l.label === "Write for Us"
                   ? "group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#b9825a] to-[#e8b88a] px-4 py-2.5 text-[13px] font-bold tracking-[0.01em] text-[#1f3d34] shadow-[0_5px_16px_-7px_rgba(185,130,90,0.65)] ring-1 ring-inset ring-white/40 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_9px_22px_-8px_rgba(185,130,90,0.8)] xl:px-5"
-                  : "group relative rounded-full border border-transparent px-3 py-2.5 text-[13px] font-semibold tracking-[0.01em] text-[#40564b] transition-all duration-300 hover:border-[#dfe7e1] hover:bg-white hover:text-[#1f3d34] hover:shadow-[0_5px_16px_-12px_rgba(31,61,52,0.45)] xl:px-3.5"
+                  : l.label === "Contact Us"
+                    ? "whitespace-nowrap rounded-full bg-[#C66A32] px-5 py-2 text-[13px] font-semibold tracking-[0.01em] text-white transition-colors duration-300 hover:bg-[#1F3D34] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C66A32] focus-visible:ring-offset-2"
+                    : "group relative rounded-full border border-transparent px-3 py-2.5 text-[13px] font-semibold tracking-[0.01em] text-[#40564b] transition-all duration-300 hover:border-[#dfe7e1] hover:bg-white hover:text-[#1f3d34] hover:shadow-[0_5px_16px_-12px_rgba(31,61,52,0.45)] xl:px-3.5"
               }
             >
               {l.label}
               {l.label === "Write for Us" ? (
                 <ArrowIcon size={14} />
-              ) : (
+              ) : l.label === "Contact Us" ? null : (
                 <span className="absolute bottom-1 left-1/2 h-[2px] w-0 -translate-x-1/2 rounded-full bg-gradient-to-r from-[#b9825a] to-[#e8b88a] transition-all duration-300 group-hover:w-1/2" />
               )}
             </Link>
@@ -451,7 +453,7 @@ const Header = memo(function Header() {
           onClick={() => setOpen(!open)}
           aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open}
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-[#dfe7e1] bg-white text-[#1f3d34] transition-all hover:border-[#b9825a]/60 hover:bg-[#eaf2ec] lg:hidden"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#dfe7e1] bg-white text-[#1f3d34] transition-all hover:border-[#b9825a]/60 hover:bg-[#eaf2ec] sm:h-11 sm:w-11 lg:hidden"
         >
           {open ? (
             <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -473,10 +475,9 @@ const Header = memo(function Header() {
           <nav className="mx-auto max-w-[1380px] space-y-1">
             {navLinks.map((l) => (
               <Link
-                key={l.label}
                 href={l.href}
                 onClick={() => setOpen(false)}
-                className={l.label === "Write for Us" ? "flex items-center justify-between rounded-full border border-[#e8b88a]/70 bg-gradient-to-r from-[#b9825a] to-[#e8b88a] px-4 py-3.5 text-[14px] font-bold text-[#1f3d34] shadow-sm transition-all hover:shadow-md" : l.label === "Contact Us" ? "flex items-center justify-between rounded-xl border border-[#dfe7e1] bg-white px-4 py-3.5 text-[14px] font-semibold text-[#1f3d34] transition-all hover:bg-[#eaf2ec]" : "flex items-center justify-between rounded-xl px-4 py-3.5 text-[14px] font-semibold text-[#40564b] transition-all hover:bg-white hover:text-[#1f3d34]"}
+                className={l.label === "Write for Us" ? "flex items-center justify-between rounded-full border border-[#e8b88a]/70 bg-gradient-to-r from-[#b9825a] to-[#e8b88a] px-4 py-3.5 text-[14px] font-bold text-[#1f3d34] shadow-sm transition-all hover:shadow-md" : l.label === "Contact Us" ? "flex items-center justify-between whitespace-nowrap rounded-full bg-[#C66A32] px-5 py-3.5 text-[14px] font-semibold text-white transition-colors duration-300 hover:bg-[#1F3D34]" : "flex items-center justify-between rounded-xl px-4 py-3.5 text-[14px] font-semibold text-[#40564b] transition-all hover:bg-white hover:text-[#1f3d34]"}
               >
                 {l.label}
                 <ArrowIcon size={14} />
@@ -492,7 +493,7 @@ const Header = memo(function Header() {
 /* ---------- HERO ---------- */
 function Hero() {
   return (
-    <section className="relative overflow-hidden bg-[#16322a] pb-40 pt-44 text-center text-white">
+    <section className="relative overflow-hidden bg-[#16322a] pb-24 pt-28 sm:pb-28 sm:pt-32 text-center text-white">
       <div
         className="pointer-events-none absolute inset-0 bg-cover bg-center bg-no-repeat"
         style={{
@@ -505,12 +506,12 @@ function Hero() {
       <div className="pointer-events-none absolute -right-24 bottom-10 h-96 w-96 rounded-full bg-[#e8b88a]/20 blur-3xl" />
 
       <div className="relative mx-auto max-w-[920px] px-4">
-        <span className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-white/10 px-5 py-2 text-[13px] font-semibold uppercase tracking-[0.22em] text-white/90 backdrop-blur-sm">
+        <span className="inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/90 backdrop-blur-sm sm:gap-2.5 sm:px-5 sm:text-[13px] sm:tracking-[0.22em]">
           <LeafLogo />
           Welcome to OWN YOUR MIND
         </span>
 
-        <h1 className="mt-8 font-serif text-[56px] font-bold leading-[1.05] md:text-[84px]">
+        <h1 className="mt-8 font-serif text-[clamp(40px,10vw,56px)] font-bold leading-[1.05] md:text-[84px]">
           Just Breathe
           <br />
           And{" "}
@@ -519,20 +520,20 @@ function Hero() {
           </span>
         </h1>
 
-        <p className="mx-auto mt-6 max-w-[620px] text-[18px] leading-relaxed text-white/80">
+        <p className="mx-auto mt-6 max-w-[620px] text-[16px] leading-relaxed text-white/80 sm:text-[18px]">
           Calm reads, honest stories and gentle tools for a lighter mind.
         </p>
 
 
-        <div className="mx-auto mt-14 max-w-[820px] rounded-[28px] border border-white/20 bg-white/10 p-7 backdrop-blur-md">
-          <WebsiteHeading id="home-feeling" fallback="How Are You Feeling Today?" as="h2" className="font-serif text-[26px] font-bold md:text-[30px]" />
+        <div className="mx-auto mt-10 max-w-[820px] rounded-[28px] border border-white/20 bg-white/10 p-4 backdrop-blur-md sm:mt-14 sm:p-7">
+          <WebsiteHeading id="home-feeling" fallback="How Are You Feeling Today?" as="h2" className="font-serif text-[23px] font-bold sm:text-[26px] md:text-[30px]" />
 
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             {moods.map((m) => (
               <Link
                 key={m}
                 href={`/blogs?search=${encodeURIComponent(m)}`}
-                className="flex items-center gap-2.5 rounded-full bg-white/90 px-5 py-2.5 text-[15px] font-semibold text-[#1f3d34] transition-all hover:-translate-y-0.5 hover:bg-[#e8b88a]"
+                className="flex items-center gap-2 rounded-full bg-white/90 px-4 py-2.5 text-[14px] font-semibold text-[#1f3d34] transition-all hover:-translate-y-0.5 hover:bg-[#e8b88a] sm:gap-2.5 sm:px-5 sm:text-[15px]"
               >
                 <span className="h-2 w-2 rounded-full bg-[#3f6b5a]" />
                 {m}
@@ -803,12 +804,12 @@ function PodcastSection() {
           sub="We host regular online discussions and share podcasts on mental wellbeing, for when you want to laugh, cry or simply unwind."
         />
 
-        <div className="mx-auto mb-10 flex w-fit rounded-full bg-white p-1.5 shadow-sm">
+        <div className="mx-auto mb-10 flex w-full max-w-[360px] justify-center rounded-full bg-white p-1.5 shadow-sm">
           {(["podcasts", "webinars"] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`rounded-full px-9 py-2.5 text-[15px] font-semibold capitalize transition-all ${
+              className={`flex-1 rounded-full px-3 py-2.5 text-[14px] font-semibold capitalize transition-all sm:px-9 sm:text-[15px] ${
                 tab === t
                   ? "bg-gradient-to-b from-[#3f6b5a] to-[#1f3d34] text-white shadow-md"
                   : "text-[var(--sage-dark)] hover:bg-[var(--soft)]"
@@ -945,7 +946,7 @@ function LoadMoreButton({ label, onClick }: { label: string; onClick: () => void
       <button
         type="button"
         onClick={onClick}
-        className="inline-flex items-center justify-center rounded-full bg-gradient-to-b from-[#3f6b5a] to-[#1f3d34] px-9 py-3.5 text-[15px] font-semibold text-white shadow-[0_18px_32px_-16px_rgba(31,61,52,0.75)] ring-1 ring-inset ring-white/15 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_38px_-16px_rgba(31,61,52,0.85)]"
+        className="inline-flex items-center justify-center rounded-full bg-gradient-to-b from-[#3f6b5a] to-[#1f3d34] px-5 py-3.5 text-[14px] font-semibold text-white shadow-[0_18px_32px_-16px_rgba(31,61,52,0.75)] sm:px-9 sm:text-[15px] ring-1 ring-inset ring-white/15 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_38px_-16px_rgba(31,61,52,0.85)]"
       >
         {label}
       </button>
@@ -957,7 +958,7 @@ function PageLinkButton({ href, label = "Load More" }: { href: string; label?: s
     <div className="mt-12 text-center">
       <Link
         href={href}
-        className="inline-flex items-center justify-center rounded-full bg-gradient-to-b from-[#3f6b5a] to-[#1f3d34] px-9 py-3.5 text-[15px] font-semibold text-white shadow-[0_18px_32px_-16px_rgba(31,61,52,0.75)] ring-1 ring-inset ring-white/15 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_38px_-16px_rgba(31,61,52,0.85)]"
+        className="inline-flex items-center justify-center rounded-full bg-gradient-to-b from-[#3f6b5a] to-[#1f3d34] px-5 py-3.5 text-[14px] font-semibold text-white shadow-[0_18px_32px_-16px_rgba(31,61,52,0.75)] sm:px-9 sm:text-[15px] ring-1 ring-inset ring-white/15 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_38px_-16px_rgba(31,61,52,0.85)]"
       >
         {label}
       </Link>
@@ -1181,7 +1182,7 @@ export default function Home() {
             <section
               key={category}
               id={category.toLowerCase()}
-              className={`py-20 ${
+              className={`py-14 sm:py-16 ${
                 sectionIndex % 2 === 1 ? "bg-[var(--soft)]" : "bg-[var(--bg)]"
               }`}
             >
@@ -1262,7 +1263,7 @@ export default function Home() {
       {/* Community Personal Stories */}
 {/* Published Freebies */}
       {!freebiesLoading && freebies.length > 0 && (
-        <section id="freebies" className="bg-[var(--soft)] py-24">
+        <section id="freebies" className="bg-[var(--soft)] py-16 sm:py-20">
           <div className="mx-auto max-w-[1240px] px-4">
             <SectionTitle
               eyebrow="Free Resources"
@@ -1293,7 +1294,7 @@ export default function Home() {
                       {item.title}
                     </h3>
 
-                    <p className="mt-3 line-clamp-3 min-h-[72px] text-sm leading-6 text-[var(--muted)]">
+                    <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
                       {item.description}
                     </p>
 
@@ -1326,7 +1327,7 @@ export default function Home() {
         </section>
       )}
       {/* Therapy resources */}
-      <section className="pb-24 pt-4">
+      <section className="pb-16 sm:pb-20 pt-4">
         <div className="mx-auto max-w-[1240px] px-4">
           <SectionTitle
             eyebrow="Helpful Guides"

@@ -114,6 +114,8 @@ export default function EditPostPage() {
   const [imageUploading, setImageUploading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [htmlMode, setHtmlMode] = useState(false);
+  const [htmlSource, setHtmlSource] = useState("");
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -612,35 +614,115 @@ export default function EditPostPage() {
               </h2>
 
               {editor && (
-                <div className="overflow-hidden rounded-xl border border-[#e4e8df]">
+                <div className="article-editor overflow-hidden rounded-xl border border-[#e4e8df]">
                   <div className="flex flex-wrap gap-2 border-b border-[#e8e9e1] bg-[#fafbf8] p-3">
-                    <button type="button" onClick={() => editor.chain().focus().toggleBold().run()} className="rounded-lg border px-3 py-2 text-sm font-bold text-[#526555]">B</button>
-                    <button type="button" onClick={() => editor.chain().focus().toggleItalic().run()} className="rounded-lg border px-3 py-2 text-sm italic text-[#526555]">I</button>
-                    <button type="button" onClick={() => editor.chain().focus().toggleUnderline().run()} className="rounded-lg border px-3 py-2 text-sm underline text-[#526555]">U</button>
-                    <button type="button" onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} className="rounded-lg border px-3 py-2 text-sm text-[#526555]">H2</button>
-                    <button type="button" onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} className="rounded-lg border px-3 py-2 text-sm text-[#526555]">H3</button>
-                    <button type="button" onClick={() => editor.chain().focus().toggleBulletList().run()} className="rounded-lg border px-3 py-2 text-sm text-[#526555]">• List</button>
-                    <button type="button" onClick={() => editor.chain().focus().toggleOrderedList().run()} className="rounded-lg border px-3 py-2 text-sm text-[#526555]">1. List</button>
-                    <button type="button" onClick={() => {
-                      const url = window.prompt("Enter link URL:", "https://");
-                      if (url) {
-                        try {
-                          const parsed = new URL(url);
-                          if (["http:", "https:", "mailto:"].includes(parsed.protocol)) {
-                            editor.chain().focus().setLink({ href: url }).run();
-                          } else {
-                            setError("Please enter a valid link.");
-                          }
-                        } catch {
-                          setError("Please enter a valid link.");
-                        }
+                    <button type="button" title="Paragraph" onClick={() => editor.chain().focus().setParagraph().run()} className="rounded-lg border px-3 py-2 text-xs font-semibold text-[#526555]">Paragraph</button>
+                    <button type="button" title="Heading 1" onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${editor.isActive("heading", { level: 1 }) ? "border-[#174D42] bg-[#174D42] text-white" : "text-[#526555]"}`}>H1</button>
+                    <button type="button" title="Heading 2" onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${editor.isActive("heading", { level: 2 }) ? "border-[#174D42] bg-[#174D42] text-white" : "text-[#526555]"}`}>H2</button>
+                    <button type="button" title="Heading 3" onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${editor.isActive("heading", { level: 3 }) ? "border-[#174D42] bg-[#174D42] text-white" : "text-[#526555]"}`}>H3</button>
+                    <button type="button" title="Bold" onClick={() => editor.chain().focus().toggleBold().run()} className="rounded-lg border px-3 py-2 text-sm font-bold text-[#526555]">B</button>
+                    <button type="button" title="Italic" onClick={() => editor.chain().focus().toggleItalic().run()} className="rounded-lg border px-3 py-2 text-sm italic text-[#526555]">I</button>
+                    <button type="button" title="Underline" onClick={() => editor.chain().focus().toggleUnderline().run()} className="rounded-lg border px-3 py-2 text-sm underline text-[#526555]">U</button>
+                    <button type="button" title="Strike" onClick={() => editor.chain().focus().toggleStrike().run()} className="rounded-lg border px-3 py-2 text-sm line-through text-[#526555]">S</button>
+                    <button type="button" title="Bullet list" onClick={() => editor.chain().focus().toggleBulletList().run()} className="rounded-lg border px-3 py-2 text-xs text-[#526555]">• List</button>
+                    <button type="button" title="Numbered list" onClick={() => editor.chain().focus().toggleOrderedList().run()} className="rounded-lg border px-3 py-2 text-xs text-[#526555]">1. List</button>
+                    <button type="button" title="Blockquote" onClick={() => editor.chain().focus().toggleBlockquote().run()} className="rounded-lg border px-3 py-2 text-xs text-[#526555]">Quote</button>
+                    <button type="button" title="Inline code" onClick={() => editor.chain().focus().toggleCode().run()} className="rounded-lg border px-3 py-2 text-xs text-[#526555]">Code</button>
+                    <button type="button" title="Code block" onClick={() => editor.chain().focus().toggleCodeBlock().run()} className="rounded-lg border px-3 py-2 text-xs text-[#526555]">Code Block</button>
+                    <button type="button" title="Horizontal divider" onClick={() => editor.chain().focus().setHorizontalRule().run()} className="rounded-lg border px-3 py-2 text-xs text-[#526555]">Divider</button>
+                    <button type="button" title="Add link" onClick={() => {
+                      const selection = editor.state.selection;
+                      if (selection.empty) {
+                        setError("Please select the word or sentence you want to link.");
+                        return;
                       }
-                    }} className="rounded-lg border px-3 py-2 text-sm text-[#526555]">Link</button>
-                    <button type="button" onClick={() => editor.chain().focus().unsetLink().run()} className="rounded-lg border px-3 py-2 text-sm text-[#526555]">Remove Link</button>
-                    <button type="button" onClick={() => editor.chain().focus().undo().run()} className="rounded-lg border px-3 py-2 text-sm text-[#526555]">Undo</button>
-                    <button type="button" onClick={() => editor.chain().focus().redo().run()} className="rounded-lg border px-3 py-2 text-sm text-[#526555]">Redo</button>
+                      const url = window.prompt("Enter link URL:", editor.getAttributes("link").href || "https://");
+                      if (url === null) return;
+                      try {
+                        const parsed = new URL(url);
+                        if (["http:", "https:", "mailto:"].includes(parsed.protocol)) {
+                          editor.chain().focus().setLink({ href: url.trim() }).run();
+                          setError("");
+                        } else {
+                          setError("Please enter a valid HTTP, HTTPS or email link.");
+                        }
+                      } catch {
+                        setError("Please enter a valid link URL.");
+                      }
+                    }} className="rounded-lg border px-3 py-2 text-xs text-[#526555]">Link</button>
+                    <button type="button" title="Remove link" onClick={() => editor.chain().focus().unsetLink().run()} className="rounded-lg border px-3 py-2 text-xs text-[#526555]">Remove Link</button>
+                    <button type="button" title="Clear formatting" onClick={() => editor.chain().focus().clearNodes().unsetAllMarks().run()} className="rounded-lg border px-3 py-2 text-xs text-[#526555]">Clear Format</button>
+                    <button type="button" title="Undo" onClick={() => editor.chain().focus().undo().run()} className="rounded-lg border px-3 py-2 text-xs text-[#526555]">Undo</button>
+                    <button type="button" title="Redo" onClick={() => editor.chain().focus().redo().run()} className="rounded-lg border px-3 py-2 text-xs text-[#526555]">Redo</button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!htmlMode) {
+                          setHtmlSource(editor.getHTML());
+                          setHtmlMode(true);
+                        } else {
+                          setHtmlMode(false);
+                        }
+                      }}
+                      className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                        htmlMode
+                          ? "border-[#174D42] bg-[#174D42] text-white"
+                          : "border-[#dfe7e1] bg-white text-[#174D42] hover:bg-[#eaf2ec]"
+                      }`}
+                    >
+                      {htmlMode ? "Back to Visual Editor" : "</> HTML Code"}
+                    </button>
                   </div>
-                  <EditorContent editor={editor} />
+
+                  {htmlMode ? (
+                    <div className="bg-[#fafbf8] p-4">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-semibold text-[#354b39]">HTML Source Editor</p>
+                          <p className="mt-1 text-xs text-[#899487]">Edit your article HTML. Apply changes to update the visual editor.</p>
+                        </div>
+                        <span className="rounded-full bg-[#eaf2ec] px-3 py-1 text-xs font-medium text-[#174D42]">HTML Mode</span>
+                      </div>
+                      <textarea
+                        value={htmlSource}
+                        onChange={(event) => setHtmlSource(event.target.value)}
+                        spellCheck={false}
+                        aria-label="Article HTML source"
+                        className="min-h-[420px] w-full resize-y rounded-xl border border-[#dfe7e1] bg-[#17251f] p-4 font-mono text-[13px] leading-6 text-[#e6eee8] outline-none focus:border-[#6f9a86]"
+                      />
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            try {
+                              editor.commands.setContent(htmlSource, { emitUpdate: true });
+                              setHtmlMode(false);
+                              setSuccess("HTML changes applied to the visual editor.");
+                              setError("");
+                            } catch {
+                              setError("Could not apply this HTML. Please check the markup.");
+                            }
+                          }}
+                          className="rounded-lg bg-[#174D42] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#123b33]"
+                        >
+                          Apply Changes
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setHtmlSource(editor.getHTML());
+                            setHtmlMode(false);
+                            setError("");
+                          }}
+                          className="rounded-lg border border-[#dfe7e1] bg-white px-4 py-2.5 text-sm font-semibold text-[#52665a] hover:bg-[#f3f6ef]"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <EditorContent editor={editor} />
+                  )}
                 </div>
               )}
             </section>

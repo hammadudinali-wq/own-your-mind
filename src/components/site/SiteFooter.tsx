@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import FooterSocialLinks from "@/components/site/FooterSocialLinks";
+import { getSiteSettings } from "@/lib/settings";
 
 const linkClass =
   "group relative inline-flex w-fit text-[13px] font-medium leading-[1.9] tracking-[0.01em] text-white/70 transition-all duration-300 ease-out hover:translate-x-1 hover:text-[#e8b88a] focus-visible:text-[#e8b88a] focus-visible:outline-none";
@@ -21,7 +23,10 @@ const legalLinks = [
   { label: "Privacy Policy", href: "/privacy-policy" },
 ];
 
-export default function SiteFooter() {
+
+export default async function SiteFooter() {
+  const settings = await getSiteSettings();
+
   return (
     <footer className="relative isolate overflow-hidden bg-[#18372f] text-white">
       <div
@@ -58,6 +63,11 @@ export default function SiteFooter() {
                 therapy. Find useful resources and personal stories to better
                 understand mental health.
               </p>
+              <FooterSocialLinks
+                facebook={settings.facebook}
+                pinterest={settings.pinterest}
+                instagram={settings.instagram}
+              />
             </div>
           </div>
 

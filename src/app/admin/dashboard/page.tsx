@@ -10,7 +10,7 @@ type PostItem = {
   title: string;
   slug: string;
   category: string;
-  status: "draft" | "published";
+  status: "draft" | "pending" | "published";
   updatedAt: string | null;
 };
 
@@ -29,12 +29,20 @@ function toPostItem(value: unknown): PostItem | null {
   const id = typeof v.id === "string" ? v.id : "";
   if (!id) return null;
 
+  const rawStatus = typeof v.status === "string" ? v.status.toLowerCase() : "draft";
+  const status: PostItem["status"] =
+    ["published", "approved", "active"].includes(rawStatus)
+      ? "published"
+      : ["pending", "under_review"].includes(rawStatus)
+        ? "pending"
+        : "draft";
+
   return {
     id,
     title: typeof v.title === "string" && v.title.trim() ? v.title : "Untitled",
     slug: typeof v.slug === "string" ? v.slug : "",
     category: typeof v.category === "string" ? v.category : "",
-    status: ["published", "approved", "active"].includes(typeof v.status === "string" ? v.status.toLowerCase() : "") ? "published" : "draft",
+    status,
     updatedAt: typeof v.updatedAt === "string" ? v.updatedAt : null,
   };
 }
@@ -186,68 +194,52 @@ export default function AdminDashboardPage() {
     let alive = true;
 
     async function run() {
-      const [postsResult, quizzesResult, storiesResult, podcastsResult, webinarsResult, categoriesResult] = await Promise.allSettled([
+      setLoading(true);
+      setPostsError(false);
+
+      const [postsResult, categoriesResult] = await Promise.allSettled([
         fetchJson("/api/admin/posts"),
-        fetchJson("/api/admin/quizzes"),
-        fetchJson("/api/admin/personal-stories"),
-        fetchJson("/api/admin/podcasts"),
-        fetchJson("/api/admin/webinars"),
         fetchJson("/api/admin/categories"),
       ]);
 
       if (!alive) return;
 
-      const articleItems =
-        postsResult.status === "fulfilled" && Array.isArray(postsResult.value.posts)
-          ? postsResult.value.posts : [];
+      if (
+        postsResult.status === "fulfilled" &&
+        Array.isArray(postsResult.value.posts)
+      ) {
+        const list = postsResult.value.posts
+          .map(toPostItem)
+          .filter((item): item is PostItem => item !== null);
 
-      const quizItems =
-        quizzesResult.status === "fulfilled" && Array.isArray(quizzesResult.value.quizzes)
-          ? quizzesResult.value.quizzes : [];
+        list.sort((a, b) =>
+          new Date(b.updatedAt || 0).getTime() -
+          new Date(a.updatedAt || 0).getTime()
+        );
 
-      const storyItems =
-        storiesResult.status === "fulfilled" && Array.isArray(storiesResult.value.stories)
-          ? storiesResult.value.stories : [];
+        setPosts(list);
+        setContentCount(list.length);
+        setPostsError(false);
+      } else {
+        setPosts(null);
+        setContentCount(null);
+        setPostsError(true);
+      }
 
-      const podcastItems =
-        podcastsResult.status === "fulfilled" && Array.isArray(podcastsResult.value.podcasts)
-          ? podcastsResult.value.podcasts : [];
-
-      const webinarItems =
-        webinarsResult.status === "fulfilled" && Array.isArray(webinarsResult.value.webinars)
-          ? webinarsResult.value.webinars : [];
-
-      const allSourcesLoaded = [
-        postsResult, quizzesResult, storiesResult, podcastsResult, webinarsResult,
-      ].every((result) => result.status === "fulfilled");
-
-      const list = [
-        ...articleItems,
-        ...quizItems,
-        ...storyItems,
-        ...podcastItems,
-        ...webinarItems,
-      ]
-        .map(toPostItem)
-        .filter((item): item is PostItem => item !== null);
-
-      list.sort((a, b) =>
-        new Date(b.updatedAt || 0).getTime() -
-        new Date(a.updatedAt || 0).getTime()
-      );
-
-      setPosts(list);
-      setContentCount(allSourcesLoaded ? list.length : null);
-      setPostsError(!allSourcesLoaded);
-      if (categoriesResult.status === "fulfilled" && Array.isArray(categoriesResult.value.categories)) {
+      if (
+        categoriesResult.status === "fulfilled" &&
+        Array.isArray(categoriesResult.value.categories)
+      ) {
         setCategoryCount(categoriesResult.value.categories.length);
       } else {
         setCategoryCount(null);
       }
+
       setLoading(false);
     }
 
     void run();
+
     return () => {
       alive = false;
     };
@@ -260,7 +252,8 @@ export default function AdminDashboardPage() {
 
   const total = contentCount;
   const published = posts ? posts.filter((p) => p.status === "published").length : null;
-  const drafts = total !== null && published !== null ? total - published : null;
+  const pending = posts ? posts.filter((p) => p.status === "pending").length : null;
+  const drafts = posts ? posts.filter((p) => p.status === "draft").length : null;
   const recent = posts ? posts.slice(0, 5) : [];
 
   const show = (value: number | null) => (loading || value === null ? "\u2014" : value.toLocaleString());
@@ -486,7 +479,7 @@ export default function AdminDashboardPage() {
                       }`}
                     >
                       <span className={`h-1.5 w-1.5 rounded-full ${isPublished ? "bg-[#6f9a86]" : "bg-[#d4a273]"}`} />
-                      {isPublished ? "Published" : "Draft"}
+                      {isPublished ? "Published" : post.status === "pending" ? "Pending Review" : "Draft"}
                     </span>
                   </li>
                 );

@@ -1,9 +1,7 @@
-import { getSiteSettings } from "@/lib/settings";
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { getPublishedPosts } from "@/lib/public-posts";
-import { getPublishedQuizzes } from "@/lib/public-quizzes";
 import { getPublishedPodcasts } from "@/lib/podcasts";
 import { getPublishedWebinars } from "@/lib/webinars";
 import { getPublishedFreebies } from "@/lib/public-freebies";
@@ -50,8 +48,7 @@ async function safeLoad<T>(
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
 
-  const siteSettings = await getSiteSettings();
-  const baseUrl = siteSettings.canonicalBaseUrl;
+  const baseUrl = "https://ownyourminds.com";
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: baseUrl, priority: 1 },
@@ -61,12 +58,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/freebies`, priority: 0.8 },
     { url: `${baseUrl}/personal-stories`, priority: 0.7 },
     { url: `${baseUrl}/privacy-policy`, priority: 0.3 },
-    { url: `${baseUrl}/quizzes`, priority: 0.8 },
   ];
 
   const [
     posts,
-    quizzes,
     podcasts,
     webinars,
     freebies,
@@ -74,7 +69,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     authorsSnapshot,
   ] = await Promise.all([
     safeLoad("published posts", getPublishedPosts, []),
-    safeLoad("published quizzes", getPublishedQuizzes, []),
     safeLoad("published podcasts", () => getPublishedPodcasts(10000), []),
     safeLoad("published webinars", () => getPublishedWebinars(10000), []),
     safeLoad("published freebies", getPublishedFreebies, []),
@@ -150,23 +144,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         });
       }
     }
-  }
-
-  // Published quizzes that can actually be opened
-  for (const quiz of quizzes) {
-    if (
-      !quiz.slug?.trim() ||
-      !quiz.title?.trim() ||
-      quiz.questions.length === 0 ||
-      quiz.results.length === 0
-    ) {
-      continue;
-    }
-
-    entries.push({
-      url: `${baseUrl}/quizzes/${encodeURIComponent(quiz.slug.trim())}`,
-      priority: 0.7,
-    });
   }
 
   // Published podcast episodes

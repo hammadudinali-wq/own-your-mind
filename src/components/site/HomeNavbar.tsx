@@ -34,7 +34,7 @@ export default function HomeNavbar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-[#dfe7e1]/80 bg-[#fbfaf6]/95 shadow-[0_8px_30px_-22px_rgba(31,61,52,0.45)] backdrop-blur-xl">
+    <header className="sticky top-0 z-50 w-full border-b border-[#dfe7e1]/80 bg-[#fbfaf6]/95 shadow-none backdrop-blur-none">
       <div className="mx-auto flex min-h-[82px] max-w-[1380px] items-center justify-between gap-5 px-5 py-3 lg:px-10">
         <Link href="/" className="group flex shrink-0 items-center gap-3">
           <img
@@ -52,7 +52,9 @@ export default function HomeNavbar() {
             <Link
               key={l.label}
               href={l.href}
-              className="group relative rounded-full border border-transparent px-3 py-2.5 text-[13px] font-semibold tracking-[0.01em] text-[#40564b] transition-all duration-300 hover:border-[#dfe7e1] hover:bg-white hover:text-[#1f3d34] hover:shadow-[0_5px_16px_-12px_rgba(31,61,52,0.45)] xl:px-3.5"
+              className={l.label === "Contact Us"
+                ? "whitespace-nowrap rounded-full bg-[#C66A32] px-5 py-2 text-[13px] font-semibold tracking-[0.01em] text-white transition-colors duration-300 hover:bg-[#1F3D34] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C66A32] focus-visible:ring-offset-2"
+                : "group relative rounded-full border border-transparent px-3 py-2.5 text-[13px] font-semibold tracking-[0.01em] text-[#40564b] transition-all duration-300 hover:border-[#dfe7e1] hover:bg-white hover:text-[#1f3d34] hover:shadow-[0_5px_16px_-12px_rgba(31,61,52,0.45)] xl:px-3.5"}
             >
               {l.label}
               <span className="absolute bottom-1 left-1/2 h-[2px] w-0 -translate-x-1/2 rounded-full bg-gradient-to-r from-[#b9825a] to-[#e8b88a] transition-all duration-300 group-hover:w-1/2" />
@@ -91,7 +93,7 @@ export default function HomeNavbar() {
                 href={l.href}
                 onClick={() => setOpen(false)}
                 className={l.label === "Contact Us"
-                  ? "flex items-center justify-between rounded-xl border border-[#dfe7e1] bg-white px-4 py-3.5 text-[14px] font-semibold text-[#1f3d34] transition-all hover:bg-[#eaf2ec]"
+                  ? "flex items-center justify-between whitespace-nowrap rounded-full bg-[#C66A32] px-5 py-3.5 text-[14px] font-semibold text-white transition-colors duration-300 hover:bg-[#1F3D34]"
                   : "flex items-center justify-between rounded-xl px-4 py-3.5 text-[14px] font-semibold text-[#40564b] transition-all hover:bg-white hover:text-[#1f3d34]"}
               >
                 {l.label}
