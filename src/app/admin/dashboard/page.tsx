@@ -30,6 +30,7 @@ function toPostItem(value: unknown): PostItem | null {
   if (!id) return null;
 
   const rawStatus = typeof v.status === "string" ? v.status.toLowerCase() : "draft";
+  if (v.trashed === true || rawStatus === "trash") return null;
   const status: PostItem["status"] =
     ["published", "approved", "active"].includes(rawStatus)
       ? "published"

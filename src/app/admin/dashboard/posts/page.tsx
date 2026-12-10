@@ -178,25 +178,7 @@ export default function PostsPage() {
         makeItem("Article", item, "/admin/dashboard/posts", "/blogs", true)
       );
 
-      if (role !== "author") {
-        const results = await Promise.allSettled([
-          fetchCollection("/api/admin/personal-stories", "stories"),
-          fetchCollection("/api/admin/podcasts", "podcasts"),
-          fetchCollection("/api/admin/webinars", "webinars"),
-        ]);
 
-        const [storiesResult, podcastsResult, webinarsResult] = results;
-        const stories = storiesResult.status === "fulfilled" ? storiesResult.value : [];
-        const podcasts = podcastsResult.status === "fulfilled" ? podcastsResult.value : [];
-        const webinars = webinarsResult.status === "fulfilled" ? webinarsResult.value : [];
-
-        combined = [
-          ...combined,
-          ...stories.map((item) => makeItem("Personal Story", item, "/admin/dashboard/personal-stories", "/personal-stories")),
-          ...podcasts.map((item) => makeItem("Podcast", item, "/admin/dashboard/podcasts", "/podcasts")),
-          ...webinars.map((item) => makeItem("Webinar", item, "/admin/dashboard/webinars", "/webinars")),
-        ];
-      }
 
       combined.sort((a, b) => {
         const first = new Date(a.updatedAt || a.createdAt || 0).getTime();
@@ -312,7 +294,7 @@ export default function PostsPage() {
     }
   };
 
-  const allCount = posts.filter((post) => post.status !== "trash").length;
+  const allCount = posts.length;
   const publishedCount = posts.filter((post) => post.status === "published").length;
   const pendingCount = posts.filter((post) => post.status === "pending").length;
   const draftCount = posts.filter((post) => post.status === "draft").length;
@@ -323,9 +305,7 @@ export default function PostsPage() {
 
     return posts.filter((post) => {
       const matchesFilter =
-        filter === "all"
-          ? post.status !== "trash"
-          : post.status === filter;
+        filter === "all" || post.status === filter;
 
       const matchesSearch =
         !query ||
