@@ -1,12 +1,14 @@
 export const instant = false;
 
 import type { CSSProperties } from "react";
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import SiteHeader from "@/components/site/SiteHeader";
 import BlogsExplorer from "@/components/site/BlogsExplorer";
 import type { BlogListItem } from "@/components/site/BlogsExplorer";
 import { formatDate, getPublishedPosts } from "@/lib/public-posts";
+import { CANONICAL_BASE_URL } from "@/lib/site-url";
 
 const THEME = {
   "--bg": "#f7f5ef",
@@ -61,6 +63,47 @@ function normalizeCategory(value: string) {
     .replace(/^-|-$/g, "");
 }
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const category = CATEGORY_PAGES[slug as keyof typeof CATEGORY_PAGES];
+
+  if (!category) {
+    return {
+      robots: {
+        index: false,
+        follow: false,
+      },
+    };
+  }
+
+  const canonical = `${CANONICAL_BASE_URL}/categories/${encodeURIComponent(slug)}`;
+
+  return {
+    title: category.title,
+    description: category.description,
+    alternates: {
+      canonical,
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+      },
+    },
+    openGraph: {
+      title: category.title,
+      description: category.description,
+      url: canonical,
+      type: "website",
+    },
+  };
+}
 export default async function PublicCategoryPage({
   params,
 }: {

@@ -1,4 +1,4 @@
-﻿export type EditorialPageSlug = "about" | "write-a-story" | "privacy-policy";
+export type EditorialPageSlug = "about" | "write-for-us" | "privacy-policy";
 
 export type EditorialPageSection = {
   heading: string;
@@ -14,7 +14,7 @@ export type EditorialPageContent = {
 
 export const EDITORIAL_PAGE_LABELS: Record<EditorialPageSlug, string> = {
   about: "About Us",
-  "write-a-story": "Write for Us",
+  "write-for-us": "Write for Us",
   "privacy-policy": "Privacy Policy",
 };
 
@@ -52,7 +52,7 @@ export const DEFAULT_EDITORIAL_PAGES: Record<
     ],
   },
 
-  "write-a-story": {
+  "write-for-us": {
     eyebrow: "YOUR STORY · YOUR VOICE",
     title: "Your story deserves to be heard.",
     intro:

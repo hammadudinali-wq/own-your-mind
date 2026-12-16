@@ -1,4 +1,4 @@
-import { getSiteSettings } from "@/lib/settings";
+import { CANONICAL_BASE_URL } from "@/lib/site-url";
 import ArticleTableOfContents from "@/components/site/ArticleTableOfContents";
 import WebsiteHeading from "@/components/site/WebsiteHeading";
 import AdSlot from "@/components/ads/AdSlot";
@@ -614,12 +614,7 @@ export async function generateMetadata({
 
   const title = post.seoTitle?.trim() || post.title;
   const description = post.seoDescription?.trim() || post.excerpt;
-  const siteSettings = await getSiteSettings();
-  const siteUrl = siteSettings.canonicalBaseUrl;
-  const canonical = new URL(
-    `/post/${encodeURIComponent(post.slug)}`,
-    siteUrl
-  ).toString();
+  const canonical = `${CANONICAL_BASE_URL}/post/${encodeURIComponent(post.slug)}`;
 
   const image = post.featuredImage?.url;
   const imageAlt = post.featuredImage?.altText || post.title;
@@ -847,8 +842,13 @@ async function ArticleContent({
             <div className="min-w-0">
 
               <article className="article-content mx-auto w-full max-w-[740px]">
+                {post.customCss?.trim() ? (
+                  <style>{`@scope (.article-custom-scope) {
+${post.customCss}
+}`}</style>
+                ) : null}
                 {post.content ? (
-                  <div className="
+                  <div className="article-custom-scope
                     [&>p]:mb-6 [&>p]:font-serif [&>p]:text-[18px] [&>p]:leading-[2] [&>p]:text-[#394840]
                     [&>h2]:mb-5 [&>h2]:mt-10 [&>h2]:pb-3 [&>h2]:font-serif [&>h2]:text-[30px] [&>h2]:font-semibold [&>h2]:leading-[1.2] [&>h2]:tracking-[-0.025em] [&>h2]:text-[#1f3d34] md:[&>h2]:text-[36px]
                     [&>h3]:mb-4 [&>h3]:mt-8 [&>h3]:font-serif [&>h3]:text-[24px] [&>h3]:font-semibold [&>h3]:leading-tight [&>h3]:text-[#3f6b5a]
@@ -859,7 +859,7 @@ async function ArticleContent({
                     [&_blockquote]:my-10 [&_blockquote]:border-l-[3px] [&_blockquote]:border-[#F4B183] [&_blockquote]:bg-[#eaf2ec] [&_blockquote]:px-7 [&_blockquote]:py-6 [&_blockquote]:font-serif [&_blockquote]:text-xl [&_blockquote]:italic [&_blockquote]:leading-[1.8] [&_blockquote]:text-[#3f6b5a]
                     [&_a]:font-semibold [&_a]:text-[#468f93] [&_a:hover]:text-[#37777b]
                     [&_img]:my-10 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-2xl
-                    
+
                   ">
                     {renderNodes(post.content.content, "c", true, keyTakeaways)}
                   </div>
@@ -965,21 +965,3 @@ export default function BlogPostPage({
     </div>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

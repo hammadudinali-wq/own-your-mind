@@ -50,6 +50,20 @@ const nextConfig: NextConfig = {
     ],
   },
 
+  async redirects() {
+    return [
+      {
+        source: "/write-for-us",
+        destination: "/write-for-us-mental-health",
+        permanent: true,
+      },
+      {
+        source: "/write-a-story",
+        destination: "/write-for-us-mental-health",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

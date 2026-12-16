@@ -10,13 +10,22 @@ type PostInput = {
   title: string; slug: string; excerpt: string; content: Record<string, unknown>;
   categoryId: string; category: string; categorySlug: string;
   featuredImage: { url: string; altText: string; caption: string } | null;
-  tags: string[]; seoTitle: string; seoDescription: string; status: EditablePostStatus;
+  tags: string[]; seoTitle: string; metaDescription: string; status: EditablePostStatus; customCss: string;
 };
 function text(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 function slugify(value: string): string {
   return value.toLowerCase().trim().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+function contentText(value: unknown): string {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return "";
+  const node = value as Record<string, unknown>;
+  const ownText = typeof node.text === "string" ? node.text : "";
+  const children = Array.isArray(node.content)
+    ? node.content.map(contentText).filter(Boolean).join(" ")
+    : "";
+  return [ownText, children].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
 }
 function unauthorized() { return NextResponse.json({ error: "Unauthorized access." }, { status: 401 }); }
 function forbidden(message = "You do not have permission to perform this action.") {
@@ -40,6 +49,12 @@ function parseInput(body: Record<string, unknown>) {
   if (!rawContent || typeof rawContent !== "object" || Array.isArray(rawContent)) {
     return { ok: false as const, error: "Valid article content is required." };
   }
+  const excerpt = text(body.excerpt, 500);
+  const seoTitle = text(body.seoTitle, 180) || title;
+  const metaDescription =
+    text(body.metaDescription ?? body.seoDescription, 300) ||
+    text(excerpt, 300) ||
+    contentText(rawContent).slice(0, 300);
   const rawImage = body.featuredImage;
   let featuredImage: PostInput["featuredImage"] = null;
   if (rawImage && typeof rawImage === "object" && !Array.isArray(rawImage)) {
@@ -56,14 +71,13 @@ function parseInput(body: Record<string, unknown>) {
   return {
     ok: true as const,
     value: {
-      title, slug, excerpt: text(body.excerpt, 500), content: rawContent as Record<string, unknown>,
+      title, slug, excerpt, content: rawContent as Record<string, unknown>, customCss: text(body.customCss, 20000),
       categoryId: text(body.categoryId, 200), category: text(body.category, 80), categorySlug: text(body.categorySlug, 100),
       author: {
         id: text(rawAuthor.id, 200), name: text(rawAuthor.name, 100), link: text(rawAuthor.link, 2000), email: text(rawAuthor.email, 200),
         slug: text(rawAuthor.slug, 180), bio: text(rawAuthor.bio, 500), image: text(rawAuthor.image, 2000),
       },
-      featuredImage, tags, seoTitle: text(body.seoTitle, 180),
-      seoDescription: text(body.seoDescription, 300), status,
+      featuredImage, tags, seoTitle, metaDescription, status,
     } satisfies PostInput,
   };
 }
@@ -82,10 +96,16 @@ function toPost(data: Record<string, unknown>, id: string) {
   const status: PostStatus = data.trashed === true || data.status === "trash" ? "trash" : data.status === "published" ? "published" : data.status === "pending" ? "pending" : "draft";
   return {
     id, title: text(data.title, 180), slug: text(data.slug, 180), excerpt: text(data.excerpt, 500),
-    content: data.content ?? {}, categoryId: text(data.categoryId, 200), category: text(data.category, 80),
+    content: data.content ?? {}, customCss: text(data.customCss, 20000), categoryId: text(data.categoryId, 200), category: text(data.category, 80),
     categorySlug: text(data.categorySlug, 100), featuredImage: data.featuredImage ?? null,
-    tags: Array.isArray(data.tags) ? data.tags : [], seoTitle: text(data.seoTitle, 180),
-    seoDescription: text(data.seoDescription, 300),
+    tags: Array.isArray(data.tags) ? data.tags : [],
+    seoTitle: text(data.seoTitle, 180) || text(data.title, 180),
+    metaDescription:
+      text(data.metaDescription, 300) ||
+      text(data.seoDescription, 300) ||
+      text(data.excerpt, 300) ||
+      contentText(data.content).slice(0, 300),
+    seoDescription: text(data.metaDescription, 300) || text(data.seoDescription, 300),
     author: authorData ? {
       id: text(authorData.id, 200), name: text(authorData.name, 100), link: text(authorData.link, 2000), email: text(authorData.email, 200),
       slug: text(authorData.slug, 180), bio: text(authorData.bio, 500), image: text(authorData.image, 2000),

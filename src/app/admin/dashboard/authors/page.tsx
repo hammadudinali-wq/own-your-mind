@@ -1,9 +1,10 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState, type FormEvent } from "react";
 
 type Author = {
   id: string;
+  link?: string | null;
   name: string;
   email: string;
   bio: string;
@@ -11,7 +12,7 @@ type Author = {
   slug: string;
 };
 
-const emptyForm = { name: "", email: "", bio: "", image: "" };
+const emptyForm = { name: "", link: "", email: "", bio: "", image: "" };
 
 export default function AuthorsPage() {
   const [authors, setAuthors] = useState<Author[]>([]);
@@ -37,6 +38,7 @@ export default function AuthorsPage() {
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadAuthors();
   }, []);
 
@@ -48,6 +50,7 @@ export default function AuthorsPage() {
     setEditingId(author.id);
     setForm({
       name: author.name || "",
+      link: author.link || '',
       email: author.email || "",
       bio: author.bio || "",
       image: author.image || "",
@@ -170,9 +173,14 @@ export default function AuthorsPage() {
           </label>
 
           <label className="grid gap-2 text-sm font-medium text-[#22312c]">
+            Author Link
+            <input type="url" value={form.link} onChange={(e) => change("link", e.target.value)} placeholder="https://example.com/author" className="rounded-xl border border-[#dfe7e1] px-4 py-3" />
+          </label>
+
+          <label className="grid gap-2 text-sm font-medium text-[#22312c]">
             Author Email *
             <input
-              required
+              required={!form.link.trim()}
               type="email"
               value={form.email}
               onChange={(e) => change("email", e.target.value)}
@@ -184,7 +192,7 @@ export default function AuthorsPage() {
           <label className="grid gap-2 text-sm font-medium text-[#22312c] md:col-span-2">
             Author Bio *
             <textarea
-              required
+              required={!form.link.trim()}
               rows={5}
               value={form.bio}
               onChange={(e) => change("bio", e.target.value)}
@@ -268,4 +276,3 @@ export default function AuthorsPage() {
     </main>
   );
 }
-

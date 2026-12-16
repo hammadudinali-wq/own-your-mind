@@ -110,7 +110,7 @@ export default async function PersonalStoryDetailPage({ params }: PageProps) {
           </div>
 
           <Link
-            href="/write-a-story"
+            href="/write-for-us"
             className="shrink-0 rounded-full bg-[#1f3d34] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-[#315b4d]"
           >
             Share your story ↗

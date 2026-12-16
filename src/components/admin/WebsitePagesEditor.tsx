@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import {
@@ -13,7 +13,7 @@ type Pages = Record<EditorialPageSlug, EditorialPageContent>;
 
 const SLUGS: EditorialPageSlug[] = [
   "about",
-  "write-a-story",
+  "write-for-us",
   "privacy-policy",
 ];
 

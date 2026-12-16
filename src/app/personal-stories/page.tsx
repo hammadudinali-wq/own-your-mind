@@ -39,7 +39,7 @@ async function PersonalStoriesContent() {
           </p>
 
           <Link
-            href="/write-a-story"
+            href="/write-for-us"
             className="mt-9 inline-flex items-center gap-3 rounded-full bg-[#1f3d34] px-7 py-4 text-sm font-bold text-white shadow-lg shadow-[#1f3d34]/15 transition hover:-translate-y-1 hover:bg-[#315b4d]"
           >
             Share Your Story <span aria-hidden="true">↗</span>
@@ -73,7 +73,7 @@ async function PersonalStoriesContent() {
               Have an experience you&apos;d like to share?
             </p>
             <Link
-              href="/write-a-story"
+              href="/write-for-us"
               className="mt-7 inline-flex rounded-full bg-[#1f3d34] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#315b4d]"
             >
               Write your story
@@ -145,7 +145,7 @@ async function PersonalStoriesContent() {
             reviewed before it appears publicly.
           </p>
           <Link
-            href="/write-a-story"
+            href="/write-for-us"
             className="mt-8 inline-flex rounded-full bg-[#e8b88a] px-7 py-4 text-sm font-bold text-[#1f3d34] transition hover:bg-[#f0cda9]"
           >
             Submit your story

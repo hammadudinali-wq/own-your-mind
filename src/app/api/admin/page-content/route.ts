@@ -1,4 +1,4 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase-admin";
 import { requireAdminSession } from "@/lib/admin-session";
@@ -10,7 +10,7 @@ import {
 
 const SLUGS: EditorialPageSlug[] = [
   "about",
-  "write-a-story",
+  "write-for-us",
   "privacy-policy",
 ];
 

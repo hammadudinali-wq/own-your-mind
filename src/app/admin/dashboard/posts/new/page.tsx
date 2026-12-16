@@ -128,9 +128,12 @@ export default function NewPostPage() {
   const [tagInput, setTagInput] = useState("");
 
   const [seoTitle, setSeoTitle] = useState("");
-  const [seoDescription, setSeoDescription] = useState("");
+  const [metaDescription, setMetaDescription] = useState("");
   const [htmlMode, setHtmlMode] = useState(false);
   const [htmlSource, setHtmlSource] = useState("");
+  const [cssMode, setCssMode] = useState(false);
+  const [cssSource, setCssSource] = useState("");
+  const [customCss, setCustomCss] = useState("");
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
   const [linkSelection, setLinkSelection] = useState<{ from: number; to: number } | null>(null);
@@ -265,6 +268,7 @@ export default function NewPostPage() {
     );
 
     if (matchingCategory?.id) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setCategoryId(matchingCategory.id);
     }
   }, [categories]);
@@ -589,7 +593,7 @@ export default function NewPostPage() {
           title: title.trim(),
           slug: slugify(slug),
           excerpt: excerpt.trim(),
-          content: editor.getJSON(),
+          content: editor.getJSON(), customCss,
           categoryId,
           category: selectedCategory?.name ?? "",
           categorySlug: selectedCategory?.slug ?? "",
@@ -603,8 +607,11 @@ export default function NewPostPage() {
             image: authorImage,
           },
           tags,
-          seoTitle: seoTitle.trim(),
-          seoDescription: seoDescription.trim(),
+          seoTitle: seoTitle.trim() || title.trim(),
+          metaDescription:
+            metaDescription.trim() ||
+            excerpt.trim() ||
+            editor.getText().replace(/\s+/g, " ").trim().slice(0, 300),
           status: role === "author" ? "pending" : status,
         }),
       });
@@ -859,6 +866,21 @@ export default function NewPostPage() {
   >
     {htmlMode ? "Back to Visual Editor" : "</> HTML Code"}
   </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCssSource(customCss);
+                        setCssMode(true);
+                        setHtmlMode(false);
+                      }}
+                      className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                        cssMode
+                          ? "border-[#174D42] bg-[#174D42] text-white"
+                          : "border-[#dfe7e1] bg-white text-[#174D42] hover:bg-[#eaf2ec]"
+                      }`}
+                    >
+                      CSS Code
+                    </button>
 </div>
 
 {linkDialogOpen && (
@@ -934,7 +956,50 @@ export default function NewPostPage() {
   </div>
 )}
 
-{htmlMode ? (
+{cssMode ? (
+                    <div className="bg-[#fafbf8] p-4">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-semibold text-[#354b39]">Article CSS Editor</p>
+                          <p className="mt-1 text-xs text-[#899487]">CSS applies only inside this article. Save the article to persist your CSS.</p>
+                        </div>
+                        <span className="rounded-full bg-[#eaf2ec] px-3 py-1 text-xs font-medium text-[#174D42]">CSS Mode</span>
+                      </div>
+                      <textarea
+                        value={cssSource}
+                        onChange={(event) => setCssSource(event.target.value)}
+                        spellCheck={false}
+                        aria-label="Article custom CSS"
+                        placeholder=".article-custom-scope h2 { color: #174D42; }"
+                        className="min-h-[420px] w-full resize-y rounded-xl border border-[#dfe7e1] bg-[#17251f] p-4 font-mono text-[13px] leading-6 text-[#e6eee8] outline-none focus:border-[#6f9a86]"
+                      />
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCustomCss(cssSource);
+                            setCssMode(false);
+                            setSuccess("CSS saved in the editor. Save the article to persist it.");
+                            setError("");
+                          }}
+                          className="rounded-lg bg-[#174D42] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#123b33]"
+                        >
+                          Save CSS
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCssSource(customCss);
+                            setCssMode(false);
+                            setError("");
+                          }}
+                          className="rounded-lg border border-[#dfe7e1] bg-white px-4 py-2.5 text-sm font-semibold text-[#52665a] hover:bg-[#f3f6ef]"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : htmlMode ? (
   <div className="bg-[#fafbf8] p-4">
     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
       <div>
@@ -1133,27 +1198,23 @@ export default function NewPostPage() {
 
                     <input
                       value={seoTitle}
-                      onChange={(event) =>
-                        setSeoTitle(event.target.value)
-                      }
+                      onChange={(event) => setSeoTitle(event.target.value)}
                       maxLength={180}
                       placeholder="SEO title for Google..."
                       className={inputClass}
                     />
 
                     <p className="mt-2 text-right text-xs text-[#9aa398]">
-                      {seoTitle.length}/180
+                      {seoTitle.length} characters · Recommended: 50–60
                     </p>
                   </div>
 
                   <div>
-                    <FieldLabel>SEO Description</FieldLabel>
+                    <FieldLabel>Meta Description</FieldLabel>
 
                     <textarea
-                      value={seoDescription}
-                      onChange={(event) =>
-                        setSeoDescription(event.target.value)
-                      }
+                      value={metaDescription}
+                      onChange={(event) => setMetaDescription(event.target.value)}
                       maxLength={300}
                       rows={3}
                       placeholder="Write a search description..."
@@ -1161,7 +1222,7 @@ export default function NewPostPage() {
                     />
 
                     <p className="mt-2 text-right text-xs text-[#9aa398]">
-                      {seoDescription.length}/300
+                      {metaDescription.length} characters · Recommended: 150–160
                     </p>
                   </div>
                 </div>
@@ -1172,7 +1233,7 @@ export default function NewPostPage() {
                   </p>
 
                   <p className="font-medium text-[#52765b]">
-                    {seoTitle || title || "Your article title"}
+                    {seoTitle.trim() || title.trim() || "Your article title"}
                   </p>
 
                   <p className="mt-1 text-xs text-[#89948a]">
@@ -1180,8 +1241,8 @@ export default function NewPostPage() {
                   </p>
 
                   <p className="mt-2 text-sm text-[#788478]">
-                    {seoDescription ||
-                      excerpt ||
+                    {metaDescription.trim() ||
+                      excerpt.trim() ||
                       "Your article description will appear here."}
                   </p>
                 </div>

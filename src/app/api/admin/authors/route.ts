@@ -61,9 +61,9 @@ export async function POST(request: NextRequest) {
     const bio = String(body.bio || "").trim();
     const image = String(body.image || "").trim();
 
-    if (!name || !link) {
+    if (!name || (!link && (!email || !bio))) {
       return NextResponse.json(
-        { error: "Author name and a valid author link are required" },
+        { error: "Author name is required. Without a link, email and bio are also required." },
         { status: 400 }
       );
     }
@@ -106,9 +106,9 @@ export async function PATCH(request: NextRequest) {
     const bio = String(body.bio || "").trim();
     const image = String(body.image || "").trim();
 
-    if (!id || !name || !link) {
+    if (!id || !name || (!link && (!email || !bio))) {
       return NextResponse.json(
-        { error: "Author ID, name and a valid author link are required" },
+        { error: "Author ID and name are required. Without a link, email and bio are also required." },
         { status: 400 }
       );
     }

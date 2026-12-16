@@ -31,6 +31,7 @@ type Post = {
   title: string;
   slug: string;
   excerpt: string;
+  customCss?: string;
   content: JSONContent;
   categoryId: string;
   category: string;
@@ -38,15 +39,16 @@ type Post = {
   featuredImage: FeaturedImage | null;
   tags: string[];
   seoTitle: string;
-  seoDescription: string;
+  metaDescription?: string;
+  seoDescription?: string;
   status: "draft" | "pending" | "published";
 };
 
 const inputClass =
-  "w-full rounded-xl border border-[#e4e8df] bg-white px-4 py-3 text-sm text-[#35483b] outline-none transition placeholder:text-[#a2aaa0] focus:border-[#78927a] focus:ring-2 focus:ring-[#78927a]/10";
+  "w-full min-w-0 max-w-full rounded-xl border border-[#e4e8df] bg-white px-4 py-3 text-sm text-[#35483b] outline-none transition placeholder:text-[#a2aaa0] focus:border-[#78927a] focus:ring-2 focus:ring-[#78927a]/10";
 
 const cardClass =
-  "rounded-2xl border border-[#e8e9e1] bg-white p-5 shadow-[0_3px_15px_rgba(42,62,45,0.035)] sm:p-6";
+  "min-w-0 rounded-2xl border border-[#e8e9e1] bg-white p-5 shadow-[0_3px_15px_rgba(42,62,45,0.035)] sm:p-6";
 
 function slugify(value: string) {
   return value
@@ -90,7 +92,7 @@ export default function EditPostPage() {
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
   const [seoTitle, setSeoTitle] = useState("");
-  const [seoDescription, setSeoDescription] = useState("");
+  const [metaDescription, setMetaDescription] = useState("");
   const [status, setStatus] = useState<"draft" | "pending" | "published">("draft");
   const [role, setRole] = useState<"administrator" | "editor" | "author">("author");
 
@@ -116,6 +118,9 @@ export default function EditPostPage() {
   const [success, setSuccess] = useState("");
   const [htmlMode, setHtmlMode] = useState(false);
   const [htmlSource, setHtmlSource] = useState("");
+  const [cssMode, setCssMode] = useState(false);
+  const [cssSource, setCssSource] = useState("");
+  const [customCss, setCustomCss] = useState("");
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -173,6 +178,8 @@ export default function EditPostPage() {
       setTitle(post.title || "");
       setSlug(post.slug || "");
       setExcerpt(post.excerpt || "");
+      setCustomCss(post.customCss || "");
+      setCssSource(post.customCss || "");
       setAuthorName(post.author?.name ?? "");
       setAuthorBio(post.author?.bio ?? "");
       setAuthorImage(post.author?.image ?? "");
@@ -184,7 +191,7 @@ export default function EditPostPage() {
       });
       setTags(Array.isArray(post.tags) ? post.tags : []);
       setSeoTitle(post.seoTitle || "");
-      setSeoDescription(post.seoDescription || "");
+      setMetaDescription(post.metaDescription || post.seoDescription || "");
       setStatus(post.status === "published" ? "published" : post.status === "pending" ? "pending" : "draft");
 
       if (editor) {
@@ -453,7 +460,7 @@ export default function EditPostPage() {
           title: title.trim(),
           slug: slugify(slug),
           excerpt: excerpt.trim(),
-          content: editor.getJSON(),
+          content: editor.getJSON(), customCss,
           categoryId,
           category: selectedCategory?.name || "",
           categorySlug: selectedCategory?.slug || "",
@@ -467,8 +474,11 @@ export default function EditPostPage() {
             image: authorImage,
           },
           tags,
-          seoTitle: seoTitle.trim(),
-          seoDescription: seoDescription.trim(),
+          seoTitle: seoTitle.trim() || title.trim(),
+          metaDescription:
+            metaDescription.trim() ||
+            excerpt.trim() ||
+            editor.getText().replace(/\s+/g, " ").trim().slice(0, 300),
           status: role === "author" ? "pending" : status,
         }),
       });
@@ -523,8 +533,8 @@ export default function EditPostPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f6f7f2] px-4 py-6 sm:px-7 lg:px-9">
-      <div className="mx-auto max-w-[1180px]">
+    <main className="min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-[#f6f7f2] px-4 py-6 sm:px-7 lg:px-9">
+      <div className="mx-auto w-full min-w-0 max-w-[1180px]">
         <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#81917e]">
@@ -559,8 +569,8 @@ export default function EditPostPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]">
-          <div className="space-y-6">
+        <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
+          <div className="min-w-0 w-full space-y-6">
             <section className={cardClass}>
               <h2 className="mb-5 font-serif text-xl font-bold text-[#354b39]">
                 Article Details
@@ -672,9 +682,67 @@ export default function EditPostPage() {
                     >
                       {htmlMode ? "Back to Visual Editor" : "</> HTML Code"}
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCssSource(customCss);
+                        setCssMode(true);
+                        setHtmlMode(false);
+                      }}
+                      className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                        cssMode
+                          ? "border-[#174D42] bg-[#174D42] text-white"
+                          : "border-[#dfe7e1] bg-white text-[#174D42] hover:bg-[#eaf2ec]"
+                      }`}
+                    >
+                      CSS Code
+                    </button>
                   </div>
 
-                  {htmlMode ? (
+                  {cssMode ? (
+                    <div className="bg-[#fafbf8] p-4">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-semibold text-[#354b39]">Article CSS Editor</p>
+                          <p className="mt-1 text-xs text-[#899487]">CSS applies only inside this article. Save the article to persist your CSS.</p>
+                        </div>
+                        <span className="rounded-full bg-[#eaf2ec] px-3 py-1 text-xs font-medium text-[#174D42]">CSS Mode</span>
+                      </div>
+                      <textarea
+                        value={cssSource}
+                        onChange={(event) => setCssSource(event.target.value)}
+                        spellCheck={false}
+                        aria-label="Article custom CSS"
+                        placeholder=".article-custom-scope h2 { color: #174D42; }"
+                        className="min-h-[420px] w-full resize-y rounded-xl border border-[#dfe7e1] bg-[#17251f] p-4 font-mono text-[13px] leading-6 text-[#e6eee8] outline-none focus:border-[#6f9a86]"
+                      />
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCustomCss(cssSource);
+                            setCssMode(false);
+                            setSuccess("CSS saved in the editor. Save the article to persist it.");
+                            setError("");
+                          }}
+                          className="rounded-lg bg-[#174D42] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#123b33]"
+                        >
+                          Save CSS
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCssSource(customCss);
+                            setCssMode(false);
+                            setError("");
+                          }}
+                          className="rounded-lg border border-[#dfe7e1] bg-white px-4 py-2.5 text-sm font-semibold text-[#52665a] hover:bg-[#f3f6ef]"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : htmlMode ? (
                     <div className="bg-[#fafbf8] p-4">
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                         <div>
@@ -797,7 +865,7 @@ export default function EditPostPage() {
             </section>
           </div>
 
-          <aside className="space-y-6">
+          <aside className="min-w-0 w-full space-y-6">
 
             <section className={cardClass}>
 
@@ -839,7 +907,7 @@ export default function EditPostPage() {
 
                   {authorImage ? (
 
-                    <div className="mb-3 flex items-center gap-3">
+                    <div className="mb-3 flex min-w-0 flex-wrap items-center gap-3">
 
                       <img src={authorImage} alt="Author preview" className="h-16 w-16 rounded-full object-cover" />
 
@@ -849,7 +917,7 @@ export default function EditPostPage() {
 
                   ) : null}
 
-                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAuthorImageUpload} disabled={authorImageUploading} className="w-full text-sm" />
+                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAuthorImageUpload} disabled={authorImageUploading} className="block w-full min-w-0 max-w-full text-sm" />
 
                   <p className="mt-2 text-xs text-[#859181]">JPG, PNG or WebP. Maximum 5 MB.</p>
 
@@ -987,16 +1055,23 @@ export default function EditPostPage() {
                     maxLength={180}
                     placeholder="SEO title"
                   />
+                  <p className="mt-2 text-right text-xs text-[#929b8e]">
+                    {seoTitle.length} characters · Recommended: 50–60
+                  </p>
                 </div>
                 <div>
-                  <FieldLabel>SEO Description</FieldLabel>
+                  <FieldLabel>Meta Description</FieldLabel>
                   <textarea
-                    value={seoDescription}
-                    onChange={(event) => setSeoDescription(event.target.value)}
+                    value={metaDescription}
+                    onChange={(event) => setMetaDescription(event.target.value)}
                     className={`${inputClass} min-h-28 resize-y`}
                     maxLength={300}
-                    placeholder="SEO description"
+                    rows={3}
+                    placeholder="Meta description"
                   />
+                  <p className="mt-2 text-right text-xs text-[#929b8e]">
+                    {metaDescription.length} characters · Recommended: 150–160
+                  </p>
                 </div>
               </div>
             </section>

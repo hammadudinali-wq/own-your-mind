@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import WebsiteHeading from "@/components/site/WebsiteHeading";
@@ -267,7 +267,7 @@ export default function HomePersonalStories() {
           
 
           <Link
-            href="/write-a-story"
+            href="/write-for-us"
             className="group inline-flex items-center gap-4 rounded-full border border-[#3f6b5a]/30 bg-white py-2.5 pl-8 pr-2.5 text-[15px] font-semibold text-[#1f3d34] shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#eaf2ec]"
           >
             Share Your Story

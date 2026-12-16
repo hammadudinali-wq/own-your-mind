@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   useEffect,
@@ -152,6 +152,7 @@ export default function ArticleTableOfContents({
 
   // Keep the active heading valid after content updates.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setActiveId((current) =>
       tocHeadings.some((item) => item.id === current)
         ? current

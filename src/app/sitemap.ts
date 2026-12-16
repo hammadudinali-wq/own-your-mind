@@ -57,6 +57,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/contact`, priority: 0.5 },
     { url: `${baseUrl}/freebies`, priority: 0.8 },
     { url: `${baseUrl}/personal-stories`, priority: 0.7 },
+        { url: `${baseUrl}/write-for-us-mental-health`, priority: 0.7 },
     { url: `${baseUrl}/privacy-policy`, priority: 0.3 },
   ];
 
@@ -207,4 +208,3 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return Array.from(uniqueEntries.values());
 }
-

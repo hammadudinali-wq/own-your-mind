@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 import { Geist, Geist_Mono } from "next/font/google";
 import { getSiteSettings } from "@/lib/settings";
+import { CANONICAL_BASE_URL } from "@/lib/site-url";
 import GoogleAnalytics from "@/components/analytics/GoogleAnalytics";
 import GlobalSiteFooter from "@/components/site/GlobalSiteFooter";
 import "./globals.css";
@@ -23,10 +24,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
 
   return {
+    metadataBase: CANONICAL_BASE_URL,
     title: settings.seoTitle,
     description: settings.seoDescription,
     alternates: {
-      canonical: new URL("/", settings.canonicalBaseUrl).toString(),
+      canonical: "/",
     },
     verification: settings.googleSearchConsoleVerification
       ? { google: settings.googleSearchConsoleVerification }

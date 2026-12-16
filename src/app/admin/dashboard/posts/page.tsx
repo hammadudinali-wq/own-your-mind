@@ -174,7 +174,7 @@ export default function PostsPage() {
     try {
       const articles = await fetchCollection("/api/admin/posts", "posts");
 
-      let combined: ContentItem[] = articles.map((item) =>
+      const combined: ContentItem[] = articles.map((item) =>
         makeItem("Article", item, "/admin/dashboard/posts", "/blogs", true)
       );
 
@@ -199,6 +199,7 @@ export default function PostsPage() {
   }, [role]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadPosts();
   }, [loadPosts]);
 

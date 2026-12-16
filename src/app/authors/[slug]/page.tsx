@@ -58,6 +58,7 @@ async function AuthorContent({
   const name = String(authorData.name || "Author").trim();
   const email = String(authorData.email || "").trim();
   const bio = String(authorData.bio || "").trim();
+  const authorLink = String(authorData.link || "").trim();
   const image = String(authorData.image || authorData.photo || "").trim();
   const savedSlug = String(authorData.slug || "").trim() || authorId;
 
@@ -114,7 +115,7 @@ async function AuthorContent({
             href="/blogs"
             className="inline-flex items-center gap-3 text-sm font-medium text-[#1f3d34] transition hover:text-[#6f9a86]"
           >
-            <span>←</span> Back to Authors
+            <span>←</span> Back to Authors
           </Link>
 
           <div className="mx-auto mt-10 max-w-3xl text-center">
@@ -145,12 +146,23 @@ async function AuthorContent({
               {bio || "Discover the author behind the stories and ideas shared with the OWN YOUR MIND community."}
             </p>
 
+            {/^https?:\/\//i.test(authorLink) && (
+              <a
+                href={authorLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#1f3d34] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#152c25]"
+              >
+                Visit Author Website <span aria-hidden="true">↗</span>
+              </a>
+            )}
+
             {email && (
               <a
                 href={`mailto:${email}`}
                 className="mt-5 inline-flex items-center gap-3 text-sm font-medium text-[#1f3d34] transition hover:text-[#b9825a]"
               >
-                <span>✉</span>
+                <span>Email: </span>
                 {email}
               </a>
             )}
@@ -173,7 +185,7 @@ async function AuthorContent({
             href="/blogs"
             className="text-sm font-medium text-[#1f3d34] transition hover:text-[#b9825a]"
           >
-            View All Articles 
+            View All Articles
           </Link>
         </div>
 
@@ -209,7 +221,7 @@ async function AuthorContent({
 
                   {article.date && (
                     <p className="mt-5 text-xs text-[#7b8981]">
-                      ▦ &nbsp; {article.date}
+                      • &nbsp; {article.date}
                     </p>
                   )}
                 </div>
@@ -222,7 +234,7 @@ async function AuthorContent({
               Articles coming soon
             </h3>
             <p className="mt-3 text-sm text-[#687970]">
-              This author’s published articles will appear here.
+              This author&apos;s published articles will appear here.
             </p>
           </div>
         )}
@@ -249,6 +261,3 @@ export default function AuthorPage({
     </Suspense>
   );
 }
-
-
-

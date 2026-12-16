@@ -19,7 +19,7 @@ const quickLinks = [
 const legalLinks = [
   { label: "Contact Us", href: "/contact" },
   { label: "About Us", href: "/about" },
-  { label: "Write for Us", href: "/write-a-story" },
+  { label: "Write for Us", href: "/write-for-us-mental-health" },
   { label: "Privacy Policy", href: "/privacy-policy" },
 ];
 

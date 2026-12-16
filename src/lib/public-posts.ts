@@ -10,8 +10,8 @@ export type PublicAuthor = {
   id?: string; name: string; email?: string; slug?: string; bio: string; image: string;
 };
 export type PublicPost = {
-  author: PublicAuthor | null; authorId?: string; seoTitle?: string; seoDescription?: string; id: string; title: string; slug: string;
-  excerpt: string; content: TipTapNode | null; category: string; categorySlug: string;
+  author: PublicAuthor | null; authorId?: string; seoTitle?: string; metaDescription?: string; seoDescription?: string; id: string; title: string; slug: string;
+  excerpt: string; customCss?: string; content: TipTapNode | null; category: string; categorySlug: string;
   featuredImage: { url: string; altText: string; caption: string } | null;
   tags: string[]; publishedAt: string | null; readMinutes: number;
 };
@@ -76,7 +76,7 @@ function toPublicPost(data: PostDocument): PublicPost {
     seoDescription: str(data.seoDescription, 300).trim(),
     author, id: data.id,
     title: str(data.title, 180), slug: str(data.slug, 180), excerpt, content,
-    category: str(data.category, 80), categorySlug: str(data.categorySlug, 100),
+    customCss: str(data.customCss, 20000), category: str(data.category, 80), categorySlug: str(data.categorySlug, 100),
     featuredImage, tags, publishedAt: dateIso(data.publishedAt),
     readMinutes: Math.max(1, Math.round(words / 200)),
   };

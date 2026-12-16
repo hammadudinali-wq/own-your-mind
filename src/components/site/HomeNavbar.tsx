@@ -53,7 +53,7 @@ export default function HomeNavbar() {
               key={l.label}
               href={l.href}
               className={l.label === "Contact Us"
-                ? "whitespace-nowrap rounded-full bg-[#C66A32] px-5 py-2 text-[13px] font-semibold tracking-[0.01em] text-white transition-colors duration-300 hover:bg-[#1F3D34] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C66A32] focus-visible:ring-offset-2"
+                ? "whitespace-nowrap rounded-full bg-[#1f3b32] px-5 py-2 text-[13px] font-semibold tracking-[0.01em] text-[#ffffff] transition-colors duration-300 hover:bg-[#152c25] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C66A32] focus-visible:ring-offset-2"
                 : "group relative rounded-full border border-transparent px-3 py-2.5 text-[13px] font-semibold tracking-[0.01em] text-[#40564b] transition-all duration-300 hover:border-[#dfe7e1] hover:bg-white hover:text-[#1f3d34] hover:shadow-[0_5px_16px_-12px_rgba(31,61,52,0.45)] xl:px-3.5"}
             >
               {l.label}
@@ -93,7 +93,7 @@ export default function HomeNavbar() {
                 href={l.href}
                 onClick={() => setOpen(false)}
                 className={l.label === "Contact Us"
-                  ? "flex items-center justify-between whitespace-nowrap rounded-full bg-[#C66A32] px-5 py-3.5 text-[14px] font-semibold text-white transition-colors duration-300 hover:bg-[#1F3D34]"
+                  ? "flex items-center justify-between whitespace-nowrap rounded-full bg-[#1f3b32] px-5 py-3.5 text-[14px] font-semibold text-[#ffffff] transition-colors duration-300 hover:bg-[#152c25]"
                   : "flex items-center justify-between rounded-xl px-4 py-3.5 text-[14px] font-semibold text-[#40564b] transition-all hover:bg-white hover:text-[#1f3d34]"}
               >
                 {l.label}
