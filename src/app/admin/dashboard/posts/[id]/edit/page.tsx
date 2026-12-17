@@ -1,4 +1,5 @@
 "use client";
+import RegionsSelector from "@/components/admin/RegionsSelector";
 import AuthorSelector from "@/components/blog/AuthorSelector";
 
 import { useCallback, useEffect, useState, type ChangeEvent } from "react";
@@ -38,10 +39,12 @@ type Post = {
   categorySlug: string;
   featuredImage: FeaturedImage | null;
   tags: string[];
+  regions?: string[];
   seoTitle: string;
   metaDescription?: string;
   seoDescription?: string;
-  status: "draft" | "pending" | "published";
+  status: "draft" | "pending" | "published" | "scheduled";
+  scheduledAt?: string | null;
 };
 
 const inputClass =
@@ -90,10 +93,12 @@ export default function EditPostPage() {
     caption: "",
   });
   const [tags, setTags] = useState<string[]>([]);
+  const [regions, setRegions] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
   const [seoTitle, setSeoTitle] = useState("");
   const [metaDescription, setMetaDescription] = useState("");
-  const [status, setStatus] = useState<"draft" | "pending" | "published">("draft");
+  const [status, setStatus] = useState<"draft" | "pending" | "published" | "scheduled">("draft");
+  const [scheduledAt, setScheduledAt] = useState("");
   const [role, setRole] = useState<"administrator" | "editor" | "author">("author");
 
   useEffect(() => {
@@ -190,9 +195,11 @@ export default function EditPostPage() {
         caption: post.featuredImage?.caption || "",
       });
       setTags(Array.isArray(post.tags) ? post.tags : []);
+      setRegions(Array.isArray(post.regions) ? post.regions : []);
       setSeoTitle(post.seoTitle || "");
       setMetaDescription(post.metaDescription || post.seoDescription || "");
-      setStatus(post.status === "published" ? "published" : post.status === "pending" ? "pending" : "draft");
+      setStatus(post.status === "published" ? "published" : post.status === "pending" ? "pending" : post.status === "scheduled" ? "scheduled" : "draft");
+      setScheduledAt(post.scheduledAt ? new Date(post.scheduledAt).toISOString().slice(0, 16) : "");
 
       if (editor) {
         editor.commands.setContent(
@@ -426,6 +433,10 @@ export default function EditPostPage() {
 
   async function saveArticle() {
     setError("");
+    if (role !== "author" && status === "scheduled" && (!scheduledAt || new Date(scheduledAt).getTime() <= Date.now())) {
+      setError("Please select a future date and time for scheduling.");
+      return;
+    }
     setSuccess("");
 
     if (title.trim().length < 3) {
@@ -474,12 +485,14 @@ export default function EditPostPage() {
             image: authorImage,
           },
           tags,
+          regions,
           seoTitle: seoTitle.trim() || title.trim(),
           metaDescription:
             metaDescription.trim() ||
             excerpt.trim() ||
             editor.getText().replace(/\s+/g, " ").trim().slice(0, 300),
           status: role === "author" ? "pending" : status,
+          scheduledAt: status === "scheduled" ? new Date(scheduledAt).toISOString() : null,
         }),
       });
 
@@ -664,39 +677,65 @@ export default function EditPostPage() {
                     <button type="button" title="Clear formatting" onClick={() => editor.chain().focus().clearNodes().unsetAllMarks().run()} className="rounded-lg border px-3 py-2 text-xs text-[#526555]">Clear Format</button>
                     <button type="button" title="Undo" onClick={() => editor.chain().focus().undo().run()} className="rounded-lg border px-3 py-2 text-xs text-[#526555]">Undo</button>
                     <button type="button" title="Redo" onClick={() => editor.chain().focus().redo().run()} className="rounded-lg border px-3 py-2 text-xs text-[#526555]">Redo</button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!htmlMode) {
-                          setHtmlSource(editor.getHTML());
-                          setHtmlMode(true);
-                        } else {
-                          setHtmlMode(false);
-                        }
-                      }}
-                      className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-                        htmlMode
-                          ? "border-[#174D42] bg-[#174D42] text-white"
-                          : "border-[#dfe7e1] bg-white text-[#174D42] hover:bg-[#eaf2ec]"
-                      }`}
-                    >
-                      {htmlMode ? "Back to Visual Editor" : "</> HTML Code"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCssSource(customCss);
-                        setCssMode(true);
-                        setHtmlMode(false);
-                      }}
-                      className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-                        cssMode
-                          ? "border-[#174D42] bg-[#174D42] text-white"
-                          : "border-[#dfe7e1] bg-white text-[#174D42] hover:bg-[#eaf2ec]"
-                      }`}
-                    >
-                      CSS Code
-                    </button>
+                    <details className="relative">
+  <summary
+    title="Insert a code block"
+    className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-xl border border-[#dfe7e1] bg-white text-2xl font-medium text-[#174D42] shadow-sm transition hover:border-[#174D42] hover:bg-[#eaf2ec] [&::-webkit-details-marker]:hidden"
+  >
+    +
+  </summary>
+
+  <div className="absolute right-0 top-12 z-50 w-56 rounded-xl border border-[#e1e8e2] bg-white p-2 shadow-xl">
+    <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#899487]">
+      Insert Code Block
+    </p>
+
+    <button
+      type="button"
+      onClick={(event) => {
+        event.currentTarget.closest("details")?.removeAttribute("open");
+        if (!htmlMode) {
+          setHtmlSource(editor.getHTML());
+          setHtmlMode(true);
+        } else {
+          setHtmlMode(false);
+        }
+      }}
+      className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-semibold text-[#354b39] transition hover:bg-[#edf4ef]"
+    >
+      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#eaf2ec] font-mono text-sm text-[#174D42]">
+        &lt;/&gt;
+      </span>
+      <span>
+        HTML Code
+        <span className="mt-0.5 block text-xs font-normal text-[#899487]">
+          Edit article HTML
+        </span>
+      </span>
+    </button>
+
+    <button
+      type="button"
+      onClick={(event) => {
+        event.currentTarget.closest("details")?.removeAttribute("open");
+        setCssSource(customCss);
+        setCssMode(true);
+        setHtmlMode(false);
+      }}
+      className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-semibold text-[#354b39] transition hover:bg-[#edf4ef]"
+    >
+      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#eaf2ec] font-mono text-sm font-bold text-[#174D42]">
+        #
+      </span>
+      <span>
+        CSS Code
+        <span className="mt-0.5 block text-xs font-normal text-[#899487]">
+          Customize article styling
+        </span>
+      </span>
+    </button>
+  </div>
+</details>
                   </div>
 
                   {cssMode ? (
@@ -939,14 +978,26 @@ export default function EditPostPage() {
     <select
       value={status}
       onChange={(event) =>
-        setStatus(event.target.value as "draft" | "pending" | "published")
+        setStatus(event.target.value as "draft" | "pending" | "published" | "scheduled")
       }
       className={inputClass}
     >
       <option value="draft">Draft</option>
       <option value="pending">Pending Review</option>
       <option value="published">Published</option>
+      <option value="scheduled">Scheduled</option>
     </select>
+    {status === "scheduled" && (
+      <div className="mt-4">
+        <FieldLabel>Schedule Date &amp; Time</FieldLabel>
+        <input
+          type="datetime-local"
+          value={scheduledAt}
+          onChange={(event) => setScheduledAt(event.target.value)}
+          className={inputClass}
+        />
+      </div>
+    )}
   </>
 ) : (
   <p className="rounded-xl bg-[#f1f5ee] p-3 text-sm text-[#526b54]">
@@ -987,6 +1038,8 @@ export default function EditPostPage() {
                 ))}
               </select>
             </section>
+
+            <RegionsSelector regions={regions} setRegions={setRegions} />
 
             <section className={cardClass}>
               <h2 className="mb-4 font-serif text-xl font-bold text-[#354b39]">

@@ -13,7 +13,7 @@ export type PublicPost = {
   author: PublicAuthor | null; authorId?: string; seoTitle?: string; metaDescription?: string; seoDescription?: string; id: string; title: string; slug: string;
   excerpt: string; customCss?: string; content: TipTapNode | null; category: string; categorySlug: string;
   featuredImage: { url: string; altText: string; caption: string } | null;
-  tags: string[]; publishedAt: string | null; readMinutes: number;
+  tags: string[]; regions: string[]; publishedAt: string | null; readMinutes: number;
 };
 type PostDocument = Record<string, unknown> & { id: string };
 
@@ -77,7 +77,7 @@ function toPublicPost(data: PostDocument): PublicPost {
     author, id: data.id,
     title: str(data.title, 180), slug: str(data.slug, 180), excerpt, content,
     customCss: str(data.customCss, 20000), category: str(data.category, 80), categorySlug: str(data.categorySlug, 100),
-    featuredImage, tags, publishedAt: dateIso(data.publishedAt),
+    featuredImage, tags, regions: Array.isArray(data.regions) ? data.regions.filter((region): region is string => typeof region === "string") : [], publishedAt: dateIso(data.publishedAt),
     readMinutes: Math.max(1, Math.round(words / 200)),
   };
 }

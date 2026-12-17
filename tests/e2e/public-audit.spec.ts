@@ -1,4 +1,4 @@
-﻿import { test, expect, Page } from "@playwright/test";
+import { test, expect, Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -9,7 +9,7 @@ const publicPages = [
   "/contact",
   "/freebies",
   "/personal-stories",
-  "/write-a-story",
+  "/write-for-us",
 ];
 
 function attachBrowserErrorChecks(page: Page) {

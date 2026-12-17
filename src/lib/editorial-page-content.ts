@@ -10,6 +10,9 @@ export type EditorialPageContent = {
   title: string;
   intro: string;
   sections: EditorialPageSection[];
+  seoTitle: string;
+  metaDescription: string;
+  canonicalUrl: string;
 };
 
 export const EDITORIAL_PAGE_LABELS: Record<EditorialPageSlug, string> = {
@@ -23,6 +26,9 @@ export const DEFAULT_EDITORIAL_PAGES: Record<
   EditorialPageContent
 > = {
   about: {
+    seoTitle: "About Us | OWN YOUR MIND",
+    metaDescription: "Learn about the mission, vision and approach of OWN YOUR MIND.",
+    canonicalUrl: "https://ownyourminds.com/about",
     eyebrow: "OUR STORY · OUR PURPOSE",
     title: "A space to understand your mind.",
     intro:
@@ -53,6 +59,9 @@ export const DEFAULT_EDITORIAL_PAGES: Record<
   },
 
   "write-for-us": {
+    seoTitle: "Mental Health Write for Us – Submit Your Guest Post | OwnYourMinds",
+    metaDescription: "Looking for a mental health write for us page? OwnYourMinds accepts guest posts on anxiety, symptoms, therapy, and treatment. Read the rules and send your article.",
+    canonicalUrl: "https://ownyourminds.com/write-for-us-mental-health",
     eyebrow: "YOUR STORY · YOUR VOICE",
     title: "Your story deserves to be heard.",
     intro:
@@ -86,6 +95,9 @@ export const DEFAULT_EDITORIAL_PAGES: Record<
   },
 
   "privacy-policy": {
+    seoTitle: "Privacy Policy | OWN YOUR MIND",
+    metaDescription: "Learn how OWN YOUR MIND handles information and respects your privacy.",
+    canonicalUrl: "https://ownyourminds.com/privacy-policy",
     eyebrow: "YOUR PRIVACY MATTERS",
     title: "Privacy, with peace of mind.",
     intro:
@@ -193,6 +205,9 @@ export function normalizeEditorialPageContent(
     : fallback.sections;
 
   return {
+    seoTitle: typeof data.seoTitle === "string" ? data.seoTitle.slice(0, 200) : fallback.seoTitle,
+    metaDescription: typeof data.metaDescription === "string" ? data.metaDescription.slice(0, 320) : fallback.metaDescription,
+    canonicalUrl: typeof data.canonicalUrl === "string" ? data.canonicalUrl.slice(0, 500) : fallback.canonicalUrl,
     eyebrow:
       typeof data.eyebrow === "string"
         ? data.eyebrow.slice(0, 160)

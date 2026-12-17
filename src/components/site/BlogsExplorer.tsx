@@ -12,6 +12,7 @@ export type BlogListItem = {
   slug: string;
   excerpt: string;
   category: string;
+  regions?: string[];
   dateLabel: string;
   imageUrl: string;
   imageAlt: string;
@@ -105,6 +106,18 @@ function BlogCard({ post }: { post: BlogListItem }) {
       </Link>
 
       <div className="flex flex-1 flex-col p-4">
+        {post.regions && post.regions.length > 0 && (
+          <div className="mb-3 mt-1 flex flex-wrap gap-1.5">
+            {post.regions.map((region) => {
+              const regionSlug = region.toLowerCase().trim().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+              return (
+                <Link key={region} href={`/regions/${encodeURIComponent(regionSlug)}`} className="rounded-full bg-[#eaf2ec] px-2.5 py-1 text-[10px] font-semibold text-[#3f6b5a] hover:bg-[#d5e2d9]">
+                  {region}
+                </Link>
+              );
+            })}
+          </div>
+        )}
         <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
           {post.dateLabel}
         </p>

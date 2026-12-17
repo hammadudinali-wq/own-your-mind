@@ -1,6 +1,7 @@
 
 "use client";
 import AuthorSelector from "@/components/blog/AuthorSelector";
+import RegionsSelector from "@/components/admin/RegionsSelector";
 
 
 import NextImage from "next/image";import {
@@ -125,10 +126,13 @@ export default function NewPostPage() {
   const [imageUploading, setImageUploading] = useState(false);
 
   const [tags, setTags] = useState<string[]>([]);
+  const [regions, setRegions] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
 
   const [seoTitle, setSeoTitle] = useState("");
   const [metaDescription, setMetaDescription] = useState("");
+  const [scheduledAt, setScheduledAt] = useState("");
+  const [scheduleEnabled, setScheduleEnabled] = useState(false);
   const [htmlMode, setHtmlMode] = useState(false);
   const [htmlSource, setHtmlSource] = useState("");
   const [cssMode, setCssMode] = useState(false);
@@ -551,7 +555,11 @@ export default function NewPostPage() {
     }
   }
 
-  async function saveArticle(status: "draft" | "published" | "pending") {
+  async function saveArticle(status: "draft" | "published" | "pending" | "scheduled") {
+    if (status === "scheduled" && (!scheduledAt || new Date(scheduledAt).getTime() <= Date.now())) {
+      setError("Please select a future date and time for scheduling.");
+      return;
+    }
     setError("");
     setSuccess("");
 
@@ -607,12 +615,14 @@ export default function NewPostPage() {
             image: authorImage,
           },
           tags,
+          regions,
           seoTitle: seoTitle.trim() || title.trim(),
           metaDescription:
             metaDescription.trim() ||
             excerpt.trim() ||
             editor.getText().replace(/\s+/g, " ").trim().slice(0, 300),
           status: role === "author" ? "pending" : status,
+          scheduledAt: status === "scheduled" ? new Date(scheduledAt).toISOString() : null,
         }),
       });
 
@@ -629,7 +639,9 @@ export default function NewPostPage() {
           ? "Article submitted for review successfully!"
           : status === "published"
             ? "Article published successfully!"
-            : "Article saved as draft successfully!"
+            : status === "scheduled"
+              ? "Article scheduled successfully!"
+              : "Article saved as draft successfully!"
       );
 
       router.push("/admin/dashboard/posts");
@@ -828,16 +840,8 @@ export default function NewPostPage() {
   <ToolbarButton label="U" active={editor?.isActive("underline")} onClick={() => editor?.chain().focus().toggleUnderline().run()} />
   <ToolbarButton label="S" active={editor?.isActive("strike")} onClick={() => editor?.chain().focus().toggleStrike().run()} />
 
-  <ToolbarButton
-    label="❝ ❞"
-    onClick={() => {
-      if (!editor) return;
-      const position = editor.state.selection.from;
-      editor.chain().focus().insertContentAt(position, "❝❞").setTextSelection(position + 1).run();
-    }}
-  />
 
-  <ToolbarButton label="❞¢ List" active={editor?.isActive("bulletList")} onClick={() => editor?.chain().focus().toggleBulletList().run()} />
+  <ToolbarButton label=" List" active={editor?.isActive("bulletList")} onClick={() => editor?.chain().focus().toggleBulletList().run()} />
   <ToolbarButton label="1. List" active={editor?.isActive("orderedList")} onClick={() => editor?.chain().focus().toggleOrderedList().run()} />
   <ToolbarButton label="Quote" active={editor?.isActive("blockquote")} onClick={() => editor?.chain().focus().toggleBlockquote().run()} />
   <ToolbarButton label="Code" active={editor?.isActive("code")} onClick={() => editor?.chain().focus().toggleCode().run()} />
@@ -848,39 +852,65 @@ export default function NewPostPage() {
   <ToolbarButton label="Undo" onClick={() => editor?.chain().focus().undo().run()} />
   <ToolbarButton label="Redo" onClick={() => editor?.chain().focus().redo().run()} />
 
-  <button
-    type="button"
-    onClick={() => {
-      if (!htmlMode) {
-        setHtmlSource(editor?.getHTML() ?? "");
-        setHtmlMode(true);
-      } else {
-        setHtmlMode(false);
-      }
-    }}
-    className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-      htmlMode
-        ? "border-[#3f6b5a] bg-[#3f6b5a] text-white"
-        : "border-[#dfe7e1] bg-white text-[#3f6b5a] hover:bg-[#eaf2ec]"
-    }`}
+  <details className="relative">
+  <summary
+    title="Insert a code block"
+    className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-xl border border-[#dfe7e1] bg-white text-2xl font-medium text-[#174D42] shadow-sm transition hover:border-[#174D42] hover:bg-[#eaf2ec] [&::-webkit-details-marker]:hidden"
   >
-    {htmlMode ? "Back to Visual Editor" : "</> HTML Code"}
-  </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCssSource(customCss);
-                        setCssMode(true);
-                        setHtmlMode(false);
-                      }}
-                      className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-                        cssMode
-                          ? "border-[#174D42] bg-[#174D42] text-white"
-                          : "border-[#dfe7e1] bg-white text-[#174D42] hover:bg-[#eaf2ec]"
-                      }`}
-                    >
-                      CSS Code
-                    </button>
+    +
+  </summary>
+
+  <div className="absolute right-0 top-12 z-50 w-56 rounded-xl border border-[#e1e8e2] bg-white p-2 shadow-xl">
+    <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#899487]">
+      Insert Code Block
+    </p>
+
+    <button
+      type="button"
+      onClick={(event) => {
+        event.currentTarget.closest("details")?.removeAttribute("open");
+        if (!htmlMode) {
+          setHtmlSource(editor?.getHTML() ?? "");
+          setHtmlMode(true);
+        } else {
+          setHtmlMode(false);
+        }
+      }}
+      className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-semibold text-[#354b39] transition hover:bg-[#edf4ef]"
+    >
+      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#eaf2ec] font-mono text-sm text-[#174D42]">
+        &lt;/&gt;
+      </span>
+      <span>
+        HTML Code
+        <span className="mt-0.5 block text-xs font-normal text-[#899487]">
+          Edit article HTML
+        </span>
+      </span>
+    </button>
+
+    <button
+      type="button"
+      onClick={(event) => {
+        event.currentTarget.closest("details")?.removeAttribute("open");
+        setCssSource(customCss);
+        setCssMode(true);
+        setHtmlMode(false);
+      }}
+      className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-semibold text-[#354b39] transition hover:bg-[#edf4ef]"
+    >
+      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#eaf2ec] font-mono text-sm font-bold text-[#174D42]">
+        #
+      </span>
+      <span>
+        CSS Code
+        <span className="mt-0.5 block text-xs font-normal text-[#899487]">
+          Customize article styling
+        </span>
+      </span>
+    </button>
+  </div>
+</details>
 </div>
 
 {linkDialogOpen && (
@@ -906,7 +936,7 @@ export default function NewPostPage() {
           className="rounded-lg px-2 py-1 text-xl text-[#718078] hover:bg-[#eaf2ec]"
           aria-label="Close link dialog"
         >
-          ×
+          Ã—
         </button>
       </div>
 
@@ -1080,7 +1110,7 @@ export default function NewPostPage() {
                 {!imagePreview && !featuredImage.url ? (
                   <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#d9e2d5] bg-[#fafbf8] px-5 py-12 text-center transition hover:border-[#8ca58b] hover:bg-[#f3f6ef]">
                     <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#eaf0e5] text-2xl text-[#638269]">
-                      ↑
+                      
                     </div>
 
                     <span className="font-semibold text-[#415943]">
@@ -1205,7 +1235,7 @@ export default function NewPostPage() {
                     />
 
                     <p className="mt-2 text-right text-xs text-[#9aa398]">
-                      {seoTitle.length} characters · Recommended: 50–60
+                      {seoTitle.length} characters  Recommended: 50“60
                     </p>
                   </div>
 
@@ -1222,7 +1252,7 @@ export default function NewPostPage() {
                     />
 
                     <p className="mt-2 text-right text-xs text-[#9aa398]">
-                      {metaDescription.length} characters · Recommended: 150–160
+                      {metaDescription.length} characters  Recommended: 150“160
                     </p>
                   </div>
                 </div>
@@ -1332,7 +1362,7 @@ export default function NewPostPage() {
                       />
                     </label>
                     <p className="mt-2 text-xs text-[#929b8f]">
-                      JPG, PNG or WebP · Maximum 5 MB
+                      JPG, PNG or WebP  Maximum 5 MB
                     </p>
                   </div>
                 </div>
@@ -1345,45 +1375,92 @@ export default function NewPostPage() {
                   Publishing
                 </h2>
 
-                <div className="mb-5 rounded-xl bg-[#f5f7f1] p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#859181]">
-                    Current status
-                  </p>
-
-                  <div className="mt-2 flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#c69a64]" />
-                    <span className="text-sm font-semibold text-[#53634f]">
-                      Unsaved Draft
-                    </span>
-                  </div>
+                <div className="mb-5 flex items-center justify-between rounded-xl bg-[#f5f7f1] px-4 py-3">
+                  <span className="text-sm font-medium text-[#53634f]">
+                    Article status
+                  </span>
+                  <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#53634f]">
+                    <span className="h-2 w-2 rounded-full bg-[#c69a64]" />
+                    Draft
+                  </span>
                 </div>
+
+                {role !== "author" && (
+                  <div className="mb-4 rounded-xl border border-[#dbe4d8] p-4">
+                    <button
+                      type="button"
+                      aria-expanded={scheduleEnabled}
+                      onClick={() => setScheduleEnabled((current) => !current)}
+                      className="flex w-full items-center justify-between gap-3 text-left"
+                    >
+                      <span>
+                        <span className="block text-sm font-semibold text-[#354b39]">
+                          Schedule for later
+                        </span>
+                        <span className="mt-1 block text-xs text-[#929b8e]">
+                          Choose a future date to publish automatically.
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-lg font-medium text-[#496b50]">
+                        {scheduleEnabled ? "−" : "+"}
+                      </span>
+                    </button>
+
+                    {scheduleEnabled && (
+                      <div className="mt-4 border-t border-[#e7ece4] pt-4">
+                        <FieldLabel>Publish date &amp; time</FieldLabel>
+                        <input
+                          type="datetime-local"
+                          value={scheduledAt}
+                          onChange={(event) => setScheduledAt(event.target.value)}
+                          className={inputClass}
+                        />
+                        <p className="mt-2 text-xs text-[#929b8e]">
+                          Your article will be published automatically at this time.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="space-y-3">
                   {role !== "author" && (
-<button
-                    type="button"
-                    disabled={saving || imageUploading}
-                    onClick={() => void saveArticle("draft")}
-                    className="w-full rounded-xl border border-[#dbe4d8] bg-white px-4 py-3 text-sm font-semibold text-[#526b54] transition hover:bg-[#f1f5ee] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {saving ? "Saving..." : "Save as Draft"}
-                  </button>
-)}
+                    <button
+                      type="button"
+                      disabled={saving || imageUploading}
+                      onClick={() => void saveArticle("draft")}
+                      className="w-full rounded-xl border border-[#dbe4d8] bg-white px-4 py-3 text-sm font-semibold text-[#526b54] transition hover:bg-[#f1f5ee] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {saving ? "Saving..." : "Save as Draft"}
+                    </button>
+                  )}
 
-                  <button
-                    type="submit"
-                    disabled={saving || imageUploading}
-                    className="w-full rounded-xl bg-[#496b50] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#38583f] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {saving ? (role === "author" ? "Submitting..." : "Publishing...") : (role === "author" ? "Submit for Review" : "Publish Article")}
-                  </button>
+                  {role !== "author" && scheduleEnabled ? (
+                    <button
+                      type="button"
+                      disabled={saving || imageUploading || !scheduledAt}
+                      onClick={() => void saveArticle("scheduled")}
+                      className="w-full rounded-xl border border-[#496b50] bg-[#f1f5ee] px-4 py-3 text-sm font-semibold text-[#38583f] transition hover:bg-[#e6eee3] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {saving ? "Scheduling..." : "Schedule Article"}
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      disabled={saving || imageUploading}
+                      className="w-full rounded-xl bg-[#496b50] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#38583f] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {saving
+                        ? (role === "author" ? "Submitting..." : "Publishing...")
+                        : (role === "author" ? "Submit for Review" : "Publish Article")}
+                    </button>
+                  )}
                 </div>
 
-                <p className="mt-4 text-center text-xs leading-5 text-[#929b8e]">
-                  A featured image is required before saving or publishing.
+                <p className="mt-3 text-center text-xs leading-5 text-[#929b8e]">
+                  Add a featured image before saving or publishing.
                 </p>
               </section>
-
               {/* Category */}
 
               <section className={cardClass}>
@@ -1431,7 +1508,9 @@ export default function NewPostPage() {
                 )}
               </section>
 
-              {/* Tags */}
+              <RegionsSelector regions={regions} setRegions={setRegions} />
+
+            {/* Tags */}
 
               <section className={cardClass}>
                 <h2 className="mb-2 font-serif text-xl font-bold text-[#354b39]">
@@ -1481,7 +1560,7 @@ export default function NewPostPage() {
                         aria-label={`Remove ${tag}`}
                         className="font-bold text-[#8d998b] hover:text-red-600"
                       >
-                        ×
+                        Ã—
                       </button>
                     </span>
                   ))}
@@ -1617,6 +1696,7 @@ export default function NewPostPage() {
     </main>
   );
 }
+
 
 
 

@@ -3,14 +3,14 @@ import { adminDb } from "@/lib/firebase-admin";
 import { requireAdminSession, requireRoleSession } from "@/lib/admin-session";
 
 const COLLECTION = "posts";
-type PostStatus = "draft" | "pending" | "published" | "trash";
+type PostStatus = "draft" | "pending" | "published" | "scheduled" | "trash";
 type EditablePostStatus = Exclude<PostStatus, "trash">;
 type PostInput = {
   author: { id: string; name: string; link: string; email: string; slug: string; bio: string; image: string };
   title: string; slug: string; excerpt: string; content: Record<string, unknown>;
   categoryId: string; category: string; categorySlug: string;
   featuredImage: { url: string; altText: string; caption: string } | null;
-  tags: string[]; seoTitle: string; metaDescription: string; status: EditablePostStatus; customCss: string;
+  tags: string[]; regions: string[]; seoTitle: string; metaDescription: string; status: EditablePostStatus; scheduledAt: string | null; customCss: string;
 };
 function text(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -66,7 +66,15 @@ function parseInput(body: Record<string, unknown>) {
   const rawTags = Array.isArray(body.tags) ? body.tags : [];
   const tags = Array.from(new Set(rawTags.filter((tag): tag is string => typeof tag === "string")
     .map((tag) => tag.trim().slice(0, 40)).filter(Boolean))).slice(0, 20);
-  const status: EditablePostStatus = body.status === "published" ? "published" : body.status === "pending" ? "pending" : "draft";
+  const rawRegions = Array.isArray(body.regions) ? body.regions : [];
+  const regions = Array.from(new Set(rawRegions.filter((region): region is string => typeof region === "string").map((region) => region.trim().slice(0, 80)).filter(Boolean))).slice(0, 40);
+  const status: EditablePostStatus = body.status === "published" ? "published" : body.status === "pending" ? "pending" : body.status === "scheduled" ? "scheduled" : "draft";
+  const rawScheduledAt = text(body.scheduledAt, 80);
+  const scheduledDate = rawScheduledAt ? new Date(rawScheduledAt) : null;
+  if (status === "scheduled" && (!scheduledDate || Number.isNaN(scheduledDate.getTime()) || scheduledDate.getTime() <= Date.now())) {
+    return { ok: false as const, error: "A valid future schedule date and time is required." };
+  }
+  const scheduledAt = status === "scheduled" && scheduledDate ? scheduledDate.toISOString() : null;
   const rawAuthor = body.author && typeof body.author === "object" ? body.author as Record<string, unknown> : {};
   return {
     ok: true as const,
@@ -77,7 +85,7 @@ function parseInput(body: Record<string, unknown>) {
         id: text(rawAuthor.id, 200), name: text(rawAuthor.name, 100), link: text(rawAuthor.link, 2000), email: text(rawAuthor.email, 200),
         slug: text(rawAuthor.slug, 180), bio: text(rawAuthor.bio, 500), image: text(rawAuthor.image, 2000),
       },
-      featuredImage, tags, seoTitle, metaDescription, status,
+      featuredImage, tags, regions, seoTitle, metaDescription, status, scheduledAt,
     } satisfies PostInput,
   };
 }
@@ -93,12 +101,13 @@ function dateIso(value: unknown): string | null {
 }
 function toPost(data: Record<string, unknown>, id: string) {
   const authorData = data.author && typeof data.author === "object" ? data.author as Record<string, unknown> : null;
-  const status: PostStatus = data.trashed === true || data.status === "trash" ? "trash" : data.status === "published" ? "published" : data.status === "pending" ? "pending" : "draft";
+  const status: PostStatus = data.trashed === true || data.status === "trash" ? "trash" : data.status === "published" ? "published" : data.status === "pending" ? "pending" : data.status === "scheduled" ? "scheduled" : "draft";
   return {
     id, title: text(data.title, 180), slug: text(data.slug, 180), excerpt: text(data.excerpt, 500),
     content: data.content ?? {}, customCss: text(data.customCss, 20000), categoryId: text(data.categoryId, 200), category: text(data.category, 80),
     categorySlug: text(data.categorySlug, 100), featuredImage: data.featuredImage ?? null,
     tags: Array.isArray(data.tags) ? data.tags : [],
+    regions: Array.isArray(data.regions) ? data.regions : [],
     seoTitle: text(data.seoTitle, 180) || text(data.title, 180),
     metaDescription:
       text(data.metaDescription, 300) ||
@@ -111,7 +120,7 @@ function toPost(data: Record<string, unknown>, id: string) {
       slug: text(authorData.slug, 180), bio: text(authorData.bio, 500), image: text(authorData.image, 2000),
     } : null,
     authorId: text(data.authorId, 200), status, trashed: status === "trash" || data.trashed === true,
-    createdAt: dateIso(data.createdAt), updatedAt: dateIso(data.updatedAt), publishedAt: dateIso(data.publishedAt),
+    createdAt: dateIso(data.createdAt), updatedAt: dateIso(data.updatedAt), publishedAt: dateIso(data.publishedAt), scheduledAt: dateIso(data.scheduledAt),
   };
 }
 async function slugTaken(slug: string, exceptId?: string): Promise<boolean> {
@@ -169,6 +178,7 @@ export async function POST(request: NextRequest) {
       categorySlug: category?.slug ?? parsed.value.categorySlug,
       authorId: user.role === "author" ? user.uid : parsed.value.author.id,
       createdAt: now, updatedAt: now, publishedAt: status === "published" ? now : null,
+      scheduledAt: status === "scheduled" ? new Date(parsed.value.scheduledAt!) : null,
       submittedAt: status === "pending" ? now : null,
     };
     const ref = await adminDb.collection(COLLECTION).add(postData);
@@ -207,7 +217,7 @@ export async function PATCH(request: NextRequest) {
       const previousStatus = oldData.trashedFromStatus;
       const restoredStatus: EditablePostStatus =
         previousStatus === "published" ? "published" :
-        previousStatus === "pending" ? "pending" : "draft";
+        previousStatus === "pending" ? "pending" : previousStatus === "scheduled" ? "scheduled" : "draft";
 
       await ref.update({
         status: restoredStatus,
@@ -243,6 +253,7 @@ export async function PATCH(request: NextRequest) {
       status, category: category?.name ?? parsed.value.category, categorySlug: category?.slug ?? parsed.value.categorySlug,
       updatedAt: now,
       publishedAt: status === "published" ? (wasPublished && oldData.publishedAt ? oldData.publishedAt : now) : null,
+      scheduledAt: status === "scheduled" ? new Date(parsed.value.scheduledAt!) : null,
     };
     if (status === "pending") updateData.submittedAt = now;
     await ref.update(updateData);

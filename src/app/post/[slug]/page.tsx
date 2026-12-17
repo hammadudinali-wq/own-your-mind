@@ -755,6 +755,18 @@ async function ArticleContent({
                 )}
               </div>
 
+              {post.regions.length > 0 && (
+                <div className="mb-6 flex flex-wrap gap-2" aria-label="Article regions">
+                  {post.regions.map((region) => {
+                    const regionSlug = region.toLowerCase().trim().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+                    return (
+                      <Link key={region} href={`/regions/${encodeURIComponent(regionSlug)}`} className="rounded-full border border-[#d5e2d9] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#3f6b5a] transition hover:bg-[#eaf2ec]">
+                        {region}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
               <h1 className="max-w-[1000px] font-serif text-[clamp(2.65rem,6.3vw,5.7rem)] font-medium leading-[1.04] tracking-[-0.055em] text-[#1f3d34]">
                 {post.title}
               </h1>

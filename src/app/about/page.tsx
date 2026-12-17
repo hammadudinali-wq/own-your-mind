@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import WebsiteHeading from "@/components/site/WebsiteHeading";
 import HomeNavbar from "@/components/site/HomeNavbar";
 import Link from "next/link";
+import { getPublicPageSeo } from "@/lib/public-page-seo";
 
 const values = [
   {
@@ -26,10 +27,14 @@ const values = [
 
 export const instant = false;
 
-export const metadata = {
-  title: "About Us | OWN YOUR MIND",
-  description: "Learn about the mission, vision and approach of OWN YOUR MIND.",
-};
+export async function generateMetadata() {
+  const seo = await getPublicPageSeo("about");
+  return {
+    title: seo.title,
+    description: seo.description,
+    alternates: { canonical: seo.canonical },
+  };
+}
 
 export default async function AboutPage() {
   await connection();

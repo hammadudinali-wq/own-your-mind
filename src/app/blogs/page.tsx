@@ -36,6 +36,7 @@ async function BlogsContent() {
       slug: p.slug,
       excerpt: p.excerpt,
       category: p.category,
+      regions: p.regions,
       dateLabel: formatDate(p.publishedAt),
       imageUrl: p.featuredImage?.url ?? "",
       imageAlt: p.featuredImage?.altText ?? "",

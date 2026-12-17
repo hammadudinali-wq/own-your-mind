@@ -1,6 +1,26 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
+
+type SeoSlug = "about" | "write-for-us" | "privacy-policy";
+type SeoFields = { seoTitle: string; metaDescription: string; canonicalUrl: string };
+const seoDefaults: Record<SeoSlug, SeoFields> = {
+  about: {
+    seoTitle: "About Us | OWN YOUR MIND",
+    metaDescription: "Learn about the mission, vision and approach of OWN YOUR MIND.",
+    canonicalUrl: "https://ownyourminds.com/about"
+  },
+  "write-for-us": {
+    seoTitle: "Mental Health Write for Us – Submit Your Guest Post | OwnYourMinds",
+    metaDescription: "Looking for a mental health write for us page? OwnYourMinds accepts guest posts on anxiety, symptoms, therapy, and treatment. Read the rules and send your article.",
+    canonicalUrl: "https://ownyourminds.com/write-for-us-mental-health"
+  },
+  "privacy-policy": {
+    seoTitle: "Privacy Policy | OWN YOUR MIND",
+    metaDescription: "Learn how OWN YOUR MIND handles information and respects your privacy.",
+    canonicalUrl: "https://ownyourminds.com/privacy-policy"
+  }
+};
 
 type HeadingItem = {
   id: string;
@@ -84,6 +104,9 @@ export default function WebsiteContentManager() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [seoSlug, setSeoSlug] = useState<SeoSlug>("about");
+  const [seoPages, setSeoPages] = useState<Record<SeoSlug, SeoFields>>(seoDefaults);
+  const [seoSaving, setSeoSaving] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -115,6 +138,52 @@ export default function WebsiteContentManager() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/page-content", { cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Unable to load SEO settings.");
+        if (!active || !data.pages) return;
+        setSeoPages({
+          about: { ...seoDefaults.about, ...data.pages.about },
+          "write-for-us": { ...seoDefaults["write-for-us"], ...data.pages["write-for-us"] },
+          "privacy-policy": { ...seoDefaults["privacy-policy"], ...data.pages["privacy-policy"] }
+        });
+      })
+      .catch((error) => {
+        if (active) setMessage(error.message || "Unable to load SEO settings.");
+      });
+    return () => { active = false; };
+  }, []);
+
+  function updateSeo(field: keyof SeoFields, value: string) {
+    setSeoPages((current) => ({
+      ...current,
+      [seoSlug]: { ...current[seoSlug], [field]: value }
+    }));
+  }
+
+  async function saveSeo() {
+    setSeoSaving(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/page-content", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: seoSlug, content: seoPages[seoSlug] })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to save SEO settings.");
+      setSeoPages((current) => ({ ...current, [seoSlug]: data.content }));
+      setMessage("SEO settings saved successfully.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to save SEO settings.");
+    } finally {
+      setSeoSaving(false);
+    }
+  }
 
   function updateItem(id: string, text: string) {
     setItems((current) =>
@@ -319,6 +388,53 @@ export default function WebsiteContentManager() {
           </button>
         </div>
       </div>
+
+      <section className="mt-10 rounded-xl border border-[#dfe7e1] bg-white p-5 md:p-6">
+        <div className="mb-5">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#6f9a86]">Search appearance</p>
+          <h2 className="mt-2 text-xl font-semibold text-[#1f3d34]">SEO Settings</h2>
+          <p className="mt-2 text-sm text-[#5d6d66]">Edit the SEO title, meta description and canonical URL for these pages.</p>
+        </div>
+
+        <label className="block text-sm font-medium text-[#3f6b5a]">
+          Select page
+          <select value={seoSlug} onChange={(e) => setSeoSlug(e.target.value as SeoSlug)}
+            className="mt-2 w-full rounded-lg border border-[#dfe7e1] bg-white p-3 text-[#22312c]">
+            <option value="about">About Us</option>
+            <option value="write-for-us">Write for Us</option>
+            <option value="privacy-policy">Privacy Policy</option>
+          </select>
+        </label>
+
+        <div className="mt-5 space-y-4">
+          <label className="block text-sm font-medium text-[#3f6b5a]">
+            SEO Title
+            <input value={seoPages[seoSlug].seoTitle} maxLength={200}
+              onChange={(e) => updateSeo("seoTitle", e.target.value)}
+              className="mt-2 w-full rounded-lg border border-[#dfe7e1] p-3 text-[#22312c]" />
+          </label>
+
+          <label className="block text-sm font-medium text-[#3f6b5a]">
+            Meta Description
+            <textarea value={seoPages[seoSlug].metaDescription} maxLength={320} rows={4}
+              onChange={(e) => updateSeo("metaDescription", e.target.value)}
+              className="mt-2 w-full rounded-lg border border-[#dfe7e1] p-3 text-[#22312c]" />
+          </label>
+
+          <label className="block text-sm font-medium text-[#3f6b5a]">
+            Canonical URL
+            <input value={seoPages[seoSlug].canonicalUrl} maxLength={500}
+              onChange={(e) => updateSeo("canonicalUrl", e.target.value)}
+              placeholder="https://ownyourminds.com/about"
+              className="mt-2 w-full rounded-lg border border-[#dfe7e1] p-3 text-[#22312c]" />
+          </label>
+        </div>
+
+        <button type="button" onClick={saveSeo} disabled={seoSaving}
+          className="mt-5 rounded-lg bg-[#1f3d34] px-6 py-3 text-sm font-semibold text-white disabled:opacity-60">
+          {seoSaving ? "Saving SEO..." : "Save SEO Settings"}
+        </button>
+      </section>
     </main>
   );
 }

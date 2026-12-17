@@ -2,17 +2,18 @@ import { connection } from "next/server";
 import WebsiteHeading from "@/components/site/WebsiteHeading";
 import HomeNavbar from "@/components/site/HomeNavbar";
 import Link from "next/link";
+import { getPublicPageSeo } from "@/lib/public-page-seo";
 
 export const instant = false;
 
-export const metadata = {
-  title: "Privacy Policy | OWN YOUR MIND",
-  description:
-    "Learn how OWN YOUR MIND handles information and respects your privacy.",
-  alternates: {
-    canonical: "https://ownyourminds.com/privacy-policy",
-  },
-};
+export async function generateMetadata() {
+  const seo = await getPublicPageSeo("privacy-policy");
+  return {
+    title: seo.title,
+    description: seo.description,
+    alternates: { canonical: seo.canonical },
+  };
+}
 
 const introduction = [
   "Ownyour Minds is an independent informational website created to provide educational, research-based, and general information about mental health, anxiety, symptoms, therapy and treatments.",

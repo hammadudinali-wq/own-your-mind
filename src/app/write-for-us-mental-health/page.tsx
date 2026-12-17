@@ -2,17 +2,18 @@ import { connection } from "next/server";
 import HomeNavbar from "@/components/site/HomeNavbar";
 import WebsiteHeading from "@/components/site/WebsiteHeading";
 import Link from "next/link";
+import { getPublicPageSeo } from "@/lib/public-page-seo";
 
 export const instant = false;
 
-export const metadata = {
-  title: "Mental Health Write for Us – Submit Your Guest Post | OwnYourMinds",
-  description:
-    "Looking for a mental health write for us page? OwnYourMinds accepts guest posts on anxiety, symptoms, therapy, and treatment. Read the rules and send your article.",
-  alternates: {
-    canonical: "https://ownyourminds.com/write-for-us-mental-health",
-  },
-};
+export async function generateMetadata() {
+  const seo = await getPublicPageSeo("write-for-us");
+  return {
+    title: seo.title,
+    description: seo.description,
+    alternates: { canonical: seo.canonical },
+  };
+}
 
 const topics = [
   "Anxiety: panic, social anxiety, generalized anxiety, phobias, and everyday worry.",

@@ -6,6 +6,7 @@ import Link from "next/link";
 import AccountSecurity from "@/components/admin/AccountSecurity";
 import UrlRedirectManager from "@/components/admin/UrlRedirectManager";
 import WebsitePagesEditor from "@/components/admin/WebsitePagesEditor";
+import PageSeoManager from "@/components/admin/PageSeoManager";
 
 /* ---------- TYPES ---------- */
 type Key =
@@ -676,7 +677,9 @@ export default function SettingsPage() {
                   />
                 </Field>
 
-                                <div className="mb-6 space-y-5">
+                                <PageSeoManager />
+
+                <div className="mb-6 space-y-5">
                   <Field
                     id="googleAnalyticsId"
                     label="Google Analytics Measurement ID"
